@@ -1,0 +1,61 @@
+services:
+  notes:
+    build: .
+    image: notes-app
+    container_name: notes-app
+    ports:
+      # Loopback only — the public face is the caddy container on the tailscale IP.
+      - "127.0.0.1:3210:3210"
+    environment:
+      - PORT=3210
+      - DB_PATH=/data/notes.db
+    volumes:
+      # SQLite data on the host; WAL files live here too (the future LLM reads this dir).
+      - ${NOTES_DATA_DIR:-/home/<you>/notes/data}:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    cpus: "1.0"
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    # caddy:2 ships no DNS providers; this build bundles caddy-dns/cloudflare for LE DNS-01 (ADR-0001).
+    build: ./caddy
+    image: notes-caddy
+    container_name: notes-caddy
+    ports:
+      # Bind ONLY the tailscale interface — off-tailnet the 100.x address is unroutable (ADR-0001).
+      # The :? guard is load-bearing: an unset var would expand to ":443:443" = 0.0.0.0 = internet-facing.
+      - "${TAILSCALE_IP:?TAILSCALE_IP must be set in .env — empty value would expose Caddy on all interfaces}:443:443"
+    env_file:
+      - path: .env # CF_DNS_API_TOKEN (chmod 600, gitignored) — see scripts/setup.sh
+        required: false
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - notes
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:
