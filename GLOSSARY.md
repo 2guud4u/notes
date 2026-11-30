@@ -21,3 +21,6 @@ The main view: all active Notes in one masonry (column-flow) layout in a single 
 
 ### Archive
 The restorable resting place for Notes the user is finished with. An Archived Note leaves the Board, can be viewed and unarchived back into its Stacks. Notes are never hard-deleted; Archiving is the only removal.
+
+### Ticket
+Any active Note, seen from an agent's side of the glass: work the user assigns to an LLM/omp from the Board. A Ticket carries no extra structure — its body is the task description — and nothing marks it as such; the assignment lives in the conversation, and only the user archives it when done. Agents read the Board; they never write it.

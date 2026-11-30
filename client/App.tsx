@@ -129,21 +129,8 @@ export function App(): ReactElement {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search title + body…"
-            className="ml-auto w-40 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm outline-none focus:w-56 sm:w-56 sm:focus:w-72"
+            className="ml-auto min-w-0 w-40 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm outline-none focus:w-56 sm:w-56 sm:focus:w-72"
           />
-          <button
-            onClick={toggle}
-            title="Toggle theme"
-            className="rounded-full border border-[var(--border)] px-2.5 py-1 text-sm text-[var(--muted)]"
-          >
-            {dark ? "☀" : "☾"}
-          </button>
-          <button
-            onClick={() => setEditing("new")}
-            className="rounded-full bg-[var(--foreground)] px-3.5 py-1 text-sm font-semibold text-[var(--background)]"
-          >
-            +
-          </button>
         </div>
         <StackChips
           stacks={chipStacks}
@@ -155,7 +142,26 @@ export function App(): ReactElement {
         />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex flex-col gap-3">
+        <button
+          onClick={toggle}
+          aria-label="Dark mode"
+          aria-pressed={dark}
+          title="Toggle theme"
+          className="grid size-12 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-xl text-[var(--muted)] shadow-md"
+        >
+          {dark ? "☀" : "☾"}
+        </button>
+        <button
+          onClick={() => setEditing("new")}
+          aria-label="Add note"
+          className="grid size-12 place-items-center rounded-full bg-[var(--foreground)] text-xl font-semibold text-[var(--background)] shadow-md"
+        >
+          +
+        </button>
+      </div>
+
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
         {loadError && (
           <p className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
             Failed to load board ({loadError}).
@@ -185,6 +191,7 @@ export function App(): ReactElement {
       {editing && (
         <NoteModal
           note={editingNote}
+          initialStackIds={selected}
           stacks={board?.stacks ?? []}
           onClose={() => setEditing(null)}
           onSave={(draft) => saveNote(draft, editingNote)}

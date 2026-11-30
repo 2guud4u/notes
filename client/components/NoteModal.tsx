@@ -8,6 +8,7 @@ export type NoteDraft = { title: string; body: string; stack_ids: number[] }
 /** Board and Archive share this modal: title, Markdown w/ preview, type-to-create stack multi-select, Archive/Unarchive. */
 export function NoteModal({
   note,
+  initialStackIds,
   stacks,
   onClose,
   onSave,
@@ -15,6 +16,7 @@ export function NoteModal({
   onCreateStack,
 }: {
   note: Note | null
+  initialStackIds: number[]
   stacks: Stack[]
   onClose: () => void
   onSave: (draft: NoteDraft) => Promise<boolean>
@@ -23,7 +25,7 @@ export function NoteModal({
 }): ReactElement {
   const [title, setTitle] = useState(note?.title ?? "")
   const [body, setBody] = useState(note?.body ?? "")
-  const [stackIds, setStackIds] = useState<number[]>(note?.stack_ids ?? [])
+  const [stackIds, setStackIds] = useState<number[]>(note?.stack_ids ?? initialStackIds)
   const [query, setQuery] = useState("")
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
