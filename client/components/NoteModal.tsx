@@ -201,6 +201,22 @@ export function NoteModal({
               ref={bodyRef}
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Tab") {
+                  e.preventDefault()
+                  const el = bodyRef.current
+                  if (!el) return
+                  const start = el.selectionStart
+                  const end = el.selectionEnd
+                  const before = body.slice(0, start)
+                  const after = body.slice(end)
+                  const next = before + "\t" + after
+                  setBody(next)
+                  requestAnimationFrame(() => {
+                    el.setSelectionRange(start + 1, start + 1)
+                  })
+                }
+              }}
               placeholder="Markdown body…"
               className="min-h-52 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-sm outline-none focus:border-[var(--muted)]"
             />
