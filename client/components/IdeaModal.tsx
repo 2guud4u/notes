@@ -187,8 +187,8 @@ export function IdeaModal({
         </div>
 
         {killPrompt !== null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-3">
-            <label className="text-xs font-semibold text-red-700" htmlFor="kill-reason">
+          <div className="flex flex-col gap-2 rounded-xl border border-red-900/50 bg-red-950/40 p-3">
+            <label className="text-xs font-semibold text-red-400" htmlFor="kill-reason">
               Why are you killing this idea?
             </label>
             <textarea
@@ -197,7 +197,7 @@ export function IdeaModal({
               onChange={(e) => setKillPrompt(e.target.value)}
               placeholder="e.g. market already saturated, no feasible monetization…"
               rows={2}
-              className="resize-none rounded-lg border border-red-300 bg-white p-2 text-sm text-[var(--foreground)] outline-none focus:border-red-500"
+              className="resize-none rounded-lg border border-red-900/50 bg-[var(--background)] p-2 text-sm text-[var(--foreground)] outline-none focus:border-red-500"
             />
             <div className="flex gap-2">
               <button
