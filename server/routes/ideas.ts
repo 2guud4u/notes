@@ -22,6 +22,7 @@ type NoteRow = {
   problem: string
   audience: string
   solution: string
+  kill_reason: string
 }
 
 type ArtifactRow = Omit<Artifact, "body"> & { body: string | null }
@@ -31,7 +32,7 @@ export function ideaWithMeta(db: Database, id: number): Idea | undefined {
   const row = db
     .prepare(
       `SELECT id, title, body, archived, "order", created_at, updated_at,
-              kind, status, problem, audience, solution
+              kind, status, problem, audience, solution, kill_reason
        FROM notes WHERE id = ?`,
     )
     .get(id) as NoteRow | undefined
@@ -53,6 +54,7 @@ export function ideaWithMeta(db: Database, id: number): Idea | undefined {
     problem: row.problem,
     audience: row.audience,
     solution: row.solution,
+    kill_reason: row.kill_reason,
     tags,
     artifact_count: n,
   }
@@ -91,7 +93,7 @@ export function ideasRoutes(db: Database): Hono {
     return c.json({ ideas, tags })
   })
 
-  /** Body: { title, body?, problem?, audience?, solution?, tags?, status? } — new ideas join the bottom. */
+  /** Body: { title, body?, problem?, audience?, solution?, tags?, status?, kill_reason? } — new ideas join the bottom. */
   app.post("/", async (c) => {
     let payload: Record<string, unknown>
     try {
@@ -104,6 +106,7 @@ export function ideasRoutes(db: Database): Hono {
     const problem = typeof payload.problem === "string" ? payload.problem : ""
     const audience = typeof payload.audience === "string" ? payload.audience : ""
     const solution = typeof payload.solution === "string" ? payload.solution : ""
+    const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason : ""
     const tags = payload.tags === undefined ? [] : parseTags(payload.tags)
     if (!tags) return err(c, 400, "bad_tags")
     const status =
@@ -116,10 +119,10 @@ export function ideasRoutes(db: Database): Hono {
       const info = db
         .prepare(
           `INSERT INTO notes (title, body, archived, "order", created_at, updated_at,
-                              kind, status, problem, audience, solution)
-           VALUES (?, ?, 0, ?, ?, ?, 'idea', ?, ?, ?, ?)`,
+                              kind, status, problem, audience, solution, kill_reason)
+           VALUES (?, ?, 0, ?, ?, ?, 'idea', ?, ?, ?, ?, ?)`,
         )
-        .run(title, body, m + 1, now, now, status, problem, audience, solution)
+        .run(title, body, m + 1, now, now, status, problem, audience, solution, killReason)
       const id = Number(info.lastInsertRowid)
       const addTag = db.prepare(`INSERT OR IGNORE INTO idea_tags (note_id, tag) VALUES (?, ?)`)
       for (const t of tags) addTag.run(id, t)
@@ -133,7 +136,7 @@ export function ideasRoutes(db: Database): Hono {
     return idea ? c.json(idea) : err(c, 404, "idea_not_found")
   })
 
-  /** Partial update: title, body, problem, audience, solution, tags, status. */
+  /** Partial update: title, body, problem, audience, solution, kill_reason, tags, status. */
   app.put("/:id", async (c) => {
     const ideaId = Number(c.req.param("id"))
     if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
@@ -148,6 +151,7 @@ export function ideasRoutes(db: Database): Hono {
     const problem = typeof payload.problem === "string" ? payload.problem : undefined
     const audience = typeof payload.audience === "string" ? payload.audience : undefined
     const solution = typeof payload.solution === "string" ? payload.solution : undefined
+    const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason : undefined
     const tags = payload.tags === undefined ? undefined : parseTags(payload.tags)
     if (payload.tags !== undefined && !tags) return err(c, 400, "bad_tags")
     const status = payload.status
@@ -164,10 +168,11 @@ export function ideasRoutes(db: Database): Hono {
            problem = COALESCE(?, problem),
            audience = COALESCE(?, audience),
            solution = COALESCE(?, solution),
+           kill_reason = COALESCE(?, kill_reason),
            status = COALESCE(?, status),
            updated_at = ?
          WHERE id = ?`,
-      ).run(title ?? null, body ?? null, problem ?? null, audience ?? null, solution ?? null, status ?? null, now, ideaId)
+      ).run(title ?? null, body ?? null, problem ?? null, audience ?? null, solution ?? null, killReason ?? null, status ?? null, now, ideaId)
       if (tags) {
         db.prepare(`DELETE FROM idea_tags WHERE note_id = ?`).run(ideaId)
         const addTag = db.prepare(`INSERT OR IGNORE INTO idea_tags (note_id, tag) VALUES (?, ?)`)
@@ -177,13 +182,13 @@ export function ideasRoutes(db: Database): Hono {
     return c.json(ideaWithMeta(db, ideaId))
   })
 
-  /** Pipeline status change (captured → researching → …). Graduate goes through /graduate. */
+  /** Pipeline status change (captured → researching → …). Killing requires a reason; leaving killed clears it. */
   app.post("/:id/status", async (c) => {
     const ideaId = Number(c.req.param("id"))
     if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
-    let payload: { status?: unknown }
+    let payload: { status?: unknown; kill_reason?: unknown }
     try {
-      payload = await c.req.json<{ status?: unknown }>()
+      payload = await c.req.json<{ status?: unknown; kill_reason?: unknown }>()
     } catch {
       return err(c, 400, "bad_json")
     }
@@ -191,8 +196,11 @@ export function ideasRoutes(db: Database): Hono {
     if (typeof status !== "string" || !IDEA_STATUSES.includes(status as IdeaStatus)) {
       return err(c, 400, "bad_status")
     }
-    db.prepare(`UPDATE notes SET status = ?, updated_at = ? WHERE id = ?`).run(
+    const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason.trim() : ""
+    if (status === "killed" && killReason.length === 0) return err(c, 400, "kill_reason_required")
+    db.prepare(`UPDATE notes SET status = ?, kill_reason = ?, updated_at = ? WHERE id = ?`).run(
       status,
+      status === "killed" ? killReason : "",
       new Date().toISOString(),
       ideaId,
     )

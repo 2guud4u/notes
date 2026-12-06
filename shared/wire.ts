@@ -34,6 +34,8 @@ export type Idea = Note & {
   problem: string
   audience: string
   solution: string
+  /** Why the idea was killed; shown as a red pill on the card. Empty unless status='killed'. */
+  kill_reason: string
   tags: string[]
   artifact_count: number
 }

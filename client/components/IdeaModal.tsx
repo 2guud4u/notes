@@ -36,7 +36,7 @@ export function IdeaModal({
   allTags: string[]
   onClose: () => void
   onSave: (draft: IdeaDraft) => Promise<boolean>
-  onStatus: (status: IdeaStatus) => Promise<boolean>
+  onStatus: (status: IdeaStatus, killReason?: string) => Promise<boolean>
   onGraduate: () => Promise<boolean>
   onArchive: (archived: boolean) => Promise<boolean>
   onChanged: () => void
@@ -49,6 +49,7 @@ export function IdeaModal({
   const [tags, setTags] = useState<string[]>(idea?.tags ?? [])
   const [tagQuery, setTagQuery] = useState("")
   const [status, setStatus] = useState<IdeaStatus>(idea?.status ?? "captured")
+  const [killPrompt, setKillPrompt] = useState<string | null>(null)
   const [artifacts, setArtifacts] = useState<Artifact[] | null>(null)
   const [editingArtifact, setEditingArtifact] = useState<Artifact | "new" | null>(null)
   const [artifactTitle, setArtifactTitle] = useState("")
@@ -102,8 +103,26 @@ export function IdeaModal({
   }
 
   async function changeStatus(next: IdeaStatus) {
+    if (next === "killed") {
+      // Killing requires a reason — prompt before committing.
+      setKillPrompt(idea?.kill_reason ?? "")
+      return
+    }
     setStatus(next)
-    if (idea && await onStatus(next)) onChanged()
+    if (idea && (await onStatus(next))) onChanged()
+  }
+
+  async function confirmKill() {
+    const reason = (killPrompt ?? "").trim()
+    if (!idea || reason.length === 0) return
+    setBusy(true)
+    const ok = await onStatus("killed", reason)
+    setBusy(false)
+    if (ok) {
+      setStatus("killed")
+      setKillPrompt(null)
+      onChanged()
+    }
   }
 
   async function saveArtifact() {
@@ -166,6 +185,37 @@ export function IdeaModal({
             ✕
           </button>
         </div>
+
+        {killPrompt !== null && (
+          <div className="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-3">
+            <label className="text-xs font-semibold text-red-700" htmlFor="kill-reason">
+              Why are you killing this idea?
+            </label>
+            <textarea
+              id="kill-reason"
+              value={killPrompt}
+              onChange={(e) => setKillPrompt(e.target.value)}
+              placeholder="e.g. market already saturated, no feasible monetization…"
+              rows={2}
+              className="resize-none rounded-lg border border-red-300 bg-white p-2 text-sm text-[var(--foreground)] outline-none focus:border-red-500"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => void confirmKill()}
+                disabled={busy || killPrompt.trim().length === 0}
+                className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                Kill idea
+              </button>
+              <button
+                onClick={() => setKillPrompt(null)}
+                className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-2 sm:grid-cols-3">
           {(

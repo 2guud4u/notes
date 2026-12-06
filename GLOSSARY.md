@@ -35,5 +35,5 @@ A research or evidence document attached to one Idea: either a markdown text art
 The act of moving a validated Idea out of the Ideas tab and into the Board as a Ticket. In this model the Idea row becomes the Ticket — it is not copied — so its Artifacts and tags travel with it.
 
 ### Killed
-The terminal status for an Idea the user has decided against. A Killed Idea leaves the Ideas list into a Killed archive (restorable), mirroring how Notes archive; nothing is ever hard-deleted.
+The terminal status for an Idea the user has decided against. Killing requires a reason; the reason shows as a red pill on the idea card. A Killed Idea leaves the Ideas list into a Killed archive (restorable), mirroring how Notes archive; nothing is ever hard-deleted.
 

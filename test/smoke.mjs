@@ -123,11 +123,15 @@ try {
   check("graduated idea leaves ideas list", !(await req("GET", "/api/ideas")).data.ideas.some((i) => i.id === i1.data.id))
 
   const i2 = await req("POST", "/api/ideas", { title: "Doomed" })
-  await req("POST", `/api/ideas/${i2.data.id}/status`, { status: "killed" })
+  check("kill without reason rejected", (await req("POST", `/api/ideas/${i2.data.id}/status`, { status: "killed" })).status === 400)
+  const kill = await req("POST", `/api/ideas/${i2.data.id}/status`, { status: "killed", kill_reason: "market saturated" })
+  check("kill with reason persists", kill.status === 200 && kill.data.status === "killed" && kill.data.kill_reason === "market saturated")
   const killed = await req("POST", `/api/ideas/${i2.data.id}/archive`, {})
   check("killed idea archives (restorable)", killed.data.archived === true)
   const unkill = await req("POST", `/api/ideas/${i2.data.id}/unarchive`, {})
-  check("unarchive restores killed idea", unkill.data.archived === false && unkill.data.status === "killed")
+  check("unarchive restores killed idea", unkill.data.archived === false && unkill.data.status === "killed" && unkill.data.kill_reason === "market saturated")
+  const revive = await req("POST", `/api/ideas/${i2.data.id}/status`, { status: "captured" })
+  check("leaving killed clears reason", revive.data.status === "captured" && revive.data.kill_reason === "")
 
   check("bad tags rejected", (await req("POST", "/api/ideas", { title: "x", tags: ["a", "a"] })).status === 400)
   check("idea 404 is json", (await req("GET", "/api/ideas/9999")).data?.error === "idea_not_found")

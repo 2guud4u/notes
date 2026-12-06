@@ -152,9 +152,9 @@ export function App(): ReactElement {
     }
   }
 
-  async function setIdeaStatus(idea: Idea, status: IdeaStatus): Promise<boolean> {
+  async function setIdeaStatus(idea: Idea, status: IdeaStatus, killReason?: string): Promise<boolean> {
     try {
-      await api.setIdeaStatus(idea.id, status)
+      await api.setIdeaStatus(idea.id, status, killReason)
       await reloadIdeas()
       return true
     } catch {
@@ -310,6 +310,11 @@ export function App(): ReactElement {
                     {idea.problem && (
                       <p className="mt-1 line-clamp-3 text-[12px] leading-[1.45] text-[#57534e]">{idea.problem}</p>
                     )}
+                    {idea.status === "killed" && idea.kill_reason && (
+                      <p className="mt-1.5 line-clamp-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] leading-snug text-red-700" title={idea.kill_reason}>
+                        ✕ {idea.kill_reason}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-1">
                       {idea.tags.map((t) => (
                         <span key={t} className="rounded-full bg-black/[0.08] px-[7px] py-px text-[10px] text-[#44403c]">
@@ -370,8 +375,8 @@ export function App(): ReactElement {
           allTags={ideas?.tags ?? []}
           onClose={() => setEditingIdea(null)}
           onSave={(draft) => saveIdea(draft, editingIdea === "new" ? null : editingIdea)}
-          onStatus={(status) =>
-            editingIdea !== "new" ? setIdeaStatus(editingIdea, status) : Promise.resolve(true)
+          onStatus={(status, killReason) =>
+            editingIdea !== "new" ? setIdeaStatus(editingIdea, status, killReason) : Promise.resolve(true)
           }
           onGraduate={() =>
             editingIdea !== "new" ? graduateIdea(editingIdea) : Promise.resolve(false)

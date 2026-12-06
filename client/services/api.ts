@@ -62,8 +62,8 @@ export const api = {
       status?: string
     },
   ) => request<Idea>(`/ideas/${id}`, { method: "PUT", body: JSON.stringify(input) }),
-  setIdeaStatus: (id: number, status: string) =>
-    request<Idea>(`/ideas/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  setIdeaStatus: (id: number, status: string, killReason?: string) =>
+    request<Idea>(`/ideas/${id}/status`, { method: "POST", body: JSON.stringify({ status, kill_reason: killReason ?? "" }) }),
   graduateIdea: (id: number) => request<{ ok: true }>(`/ideas/${id}/graduate`, { method: "POST" }),
   archiveIdea: (id: number) => request<Idea>(`/ideas/${id}/archive`, { method: "POST" }),
   unarchiveIdea: (id: number) => request<Idea>(`/ideas/${id}/unarchive`, { method: "POST" }),

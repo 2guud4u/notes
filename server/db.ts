@@ -28,7 +28,8 @@ function migrate(db: Database.Database) {
       status     TEXT    CHECK (status IN ('captured', 'researching', 'validated', 'killed', 'graduated')),
       problem    TEXT    NOT NULL DEFAULT '',
       audience   TEXT    NOT NULL DEFAULT '',
-      solution   TEXT    NOT NULL DEFAULT ''
+      solution   TEXT    NOT NULL DEFAULT '',
+      kill_reason TEXT   NOT NULL DEFAULT ''
     );
 
     -- Bookkeeping for idempotent ALTER TABLE ADD COLUMN (SQLite lacks IF NOT EXISTS there).
@@ -76,6 +77,7 @@ function migrate(db: Database.Database) {
   addColumnIfMissing(db, "notes", "problem", "TEXT NOT NULL DEFAULT ''")
   addColumnIfMissing(db, "notes", "audience", "TEXT NOT NULL DEFAULT ''")
   addColumnIfMissing(db, "notes", "solution", "TEXT NOT NULL DEFAULT ''")
+  addColumnIfMissing(db, "notes", "kill_reason", "TEXT NOT NULL DEFAULT ''")
 }
 
 /** Idempotent ADD COLUMN: fresh DBs get the columns in CREATE TABLE, so check real presence, not just the log. */
