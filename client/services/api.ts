@@ -39,4 +39,50 @@ export const api = {
   createStack: (name: string) =>
     request<Stack>("/stacks", { method: "POST", body: JSON.stringify({ name }) }),
   deleteStack: (id: number) => request<{ ok: true }>(`/stacks/${id}`, { method: "DELETE" }),
+  // ---- Ideas (ADR-0003) ----
+  ideas: () => request<IdeasState>("/ideas"),
+  createIdea: (input: {
+    title: string
+    body?: string
+    problem?: string
+    audience?: string
+    solution?: string
+    tags?: string[]
+    status?: string
+  }) => request<Idea>("/ideas", { method: "POST", body: JSON.stringify(input) }),
+  updateIdea: (
+    id: number,
+    input: {
+      title?: string
+      body?: string
+      problem?: string
+      audience?: string
+      solution?: string
+      tags?: string[]
+      status?: string
+    },
+  ) => request<Idea>(`/ideas/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  setIdeaStatus: (id: number, status: string) =>
+    request<Idea>(`/ideas/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  graduateIdea: (id: number) => request<{ ok: true }>(`/ideas/${id}/graduate`, { method: "POST" }),
+  archiveIdea: (id: number) => request<Idea>(`/ideas/${id}/archive`, { method: "POST" }),
+  unarchiveIdea: (id: number) => request<Idea>(`/ideas/${id}/unarchive`, { method: "POST" }),
+  ideaArtifacts: (id: number) => request<{ artifacts: Artifact[] }>(`/ideas/${id}/artifacts`),
+  createTextArtifact: (
+    id: number,
+    input: { title?: string; body: string; source?: string },
+  ) => request<Artifact>(`/ideas/${id}/artifacts`, { method: "POST", body: JSON.stringify(input) }),
+  uploadArtifact: (id: number, file: File, title?: string) => {
+    const form = new FormData()
+    form.set("file", file)
+    if (title) form.set("title", title)
+    return fetch(`/api/ideas/${id}/artifacts`, { method: "POST", body: form }).then(async (res) => {
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `http_${res.status}`, res.status)
+      return data as Artifact
+    })
+  },
+  deleteArtifact: (ideaId: number, artifactId: number) =>
+    request<{ ok: true }>(`/ideas/${ideaId}/artifacts/${artifactId}`, { method: "DELETE" }),
+  artifactUrl: (ideaId: number, artifactId: number) => `/api/ideas/${ideaId}/artifacts/${artifactId}`,
 }

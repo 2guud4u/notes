@@ -1,5 +1,6 @@
 /** End-to-end smoke: boots the real app on an ephemeral port against a temp DB,
- *  exercises notes CRUD, stacks, primary-color reassignment, order, archive. Run: npm run smoke */
+ *  exercises notes CRUD, stacks, primary-color reassignment, order, archive,
+ *  and the Ideas feature (pipeline, tags, artifacts, graduate). Run: npm run smoke */
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -70,6 +71,66 @@ try {
   check("update merges partial fields", (await req("PUT", `/api/notes/${n2.data.id}`, { title: "Renamed" })).data.body === "x")
   check("bad json handled", (await fetch(`${base}/api/notes`, { method: "POST", body: "{" })).status === 400)
   check("api 404 is json", (await req("GET", "/api/nope")).data?.error === "not_found")
+
+  // ---- Ideas (ADR-0003) ----
+  const i1 = await req("POST", "/api/ideas", {
+    title: "Idea one",
+    problem: "p1",
+    audience: "a1",
+    solution: "s1",
+    tags: ["alpha", "beta"],
+  })
+  check("idea created with status captured", i1.status === 201 && i1.data.kind === "idea" && i1.data.status === "captured")
+  check("idea capture fields + tags persisted", i1.data.problem === "p1" && i1.data.tags.join() === "alpha,beta")
+  check("idea hidden from board", !(await req("GET", "/api/board")).data.notes.some((n) => n.id === i1.data.id))
+
+  const ideas = await req("GET", "/api/ideas")
+  check("ideas list + tag vocabulary", ideas.data.ideas.length === 1 && ideas.data.tags.join() === "alpha,beta")
+
+  const st = await req("POST", `/api/ideas/${i1.data.id}/status`, { status: "researching" })
+  check("status change persists", st.data.status === "researching")
+  check("bad status rejected", (await req("POST", `/api/ideas/${i1.data.id}/status`, { status: "nope" })).status === 400)
+
+  const art = await req("POST", `/api/ideas/${i1.data.id}/artifacts`, {
+    title: "Market research",
+    body: "# Report\n- competitors: 3",
+    source: "omp",
+  })
+  check("text artifact created", art.status === 201 && art.data.kind === "text" && art.data.body.includes("competitors"))
+  check("artifact count on idea", (await req("GET", `/api/ideas/${i1.data.id}`)).data.artifact_count === 1)
+
+  const form = new FormData()
+  form.set("file", new File([new Uint8Array([1, 2, 3, 4])], "data.bin", { type: "application/octet-stream" }))
+  const up = await fetch(`${base}/api/ideas/${i1.data.id}/artifacts`, { method: "POST", body: form })
+  const upData = await up.json()
+  check("file artifact uploaded", up.status === 201 && upData.kind === "file" && upData.size === 4)
+
+  const dl = await fetch(`${base}/api/ideas/${i1.data.id}/artifacts/${upData.id}`)
+  const dlBytes = new Uint8Array(await dl.arrayBuffer())
+  check("file artifact downloads with attachment header", dl.status === 200 && dl.headers.get("content-disposition")?.includes("data.bin") && dlBytes.join() === "1,2,3,4")
+
+  const tooBig = new FormData()
+  tooBig.set("file", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.bin"))
+  check("oversized artifact rejected", (await fetch(`${base}/api/ideas/${i1.data.id}/artifacts`, { method: "POST", body: tooBig })).status === 413)
+
+  const del = await req("DELETE", `/api/ideas/${i1.data.id}/artifacts/${upData.id}`)
+  check("artifact deleted", del.status === 200 && (await req("GET", `/api/ideas/${i1.data.id}`)).data.artifact_count === 1)
+
+  const grad = await req("POST", `/api/ideas/${i1.data.id}/graduate`, {})
+  const board4 = await req("GET", "/api/board")
+  const gradNote = board4.data.notes.find((n) => n.id === i1.data.id)
+  check("graduate moves idea to board as ticket", grad.status === 200 && !!gradNote && gradNote.title === "Idea one")
+  check("graduated idea leaves ideas list", !(await req("GET", "/api/ideas")).data.ideas.some((i) => i.id === i1.data.id))
+
+  const i2 = await req("POST", "/api/ideas", { title: "Doomed" })
+  await req("POST", `/api/ideas/${i2.data.id}/status`, { status: "killed" })
+  const killed = await req("POST", `/api/ideas/${i2.data.id}/archive`, {})
+  check("killed idea archives (restorable)", killed.data.archived === true)
+  const unkill = await req("POST", `/api/ideas/${i2.data.id}/unarchive`, {})
+  check("unarchive restores killed idea", unkill.data.archived === false && unkill.data.status === "killed")
+
+  check("bad tags rejected", (await req("POST", "/api/ideas", { title: "x", tags: ["a", "a"] })).status === 400)
+  check("idea 404 is json", (await req("GET", "/api/ideas/9999")).data?.error === "idea_not_found")
 } finally {
   server.close()
   rmSync(dir, { recursive: true, force: true })

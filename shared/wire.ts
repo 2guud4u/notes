@@ -23,6 +23,41 @@ export type BoardState = {
   stacks: Stack[]
 }
 
+/** Pipeline status of an Idea (ADR-0003). */
+export const IDEA_STATUSES = ["captured", "researching", "validated", "killed", "graduated"] as const
+export type IdeaStatus = (typeof IDEA_STATUSES)[number]
+
+/** An Idea: a notes row with kind='idea'. Same table as Note (ADR-0003), extra fields only ideas use. */
+export type Idea = Note & {
+  kind: "idea"
+  status: IdeaStatus
+  problem: string
+  audience: string
+  solution: string
+  tags: string[]
+  artifact_count: number
+}
+
+/** Research/evidence artifact on an Idea: text body or binary file (≤10 MB, ADR-0003). */
+export type Artifact = {
+  id: number
+  note_id: number
+  kind: "text" | "file"
+  title: string
+  source: string
+  mime: string
+  filename: string
+  size: number
+  /** Markdown body for text artifacts; null for file artifacts. */
+  body: string | null
+  created_at: string
+}
+
+export type IdeasState = {
+  ideas: Idea[]
+  tags: string[]
+}
+
 /** Sticky palette; server assigns round-robin at Stack creation, stored in stacks.color. */
 export const PALETTE = [
   { name: "yellow", hex: "#fdf6b2" },

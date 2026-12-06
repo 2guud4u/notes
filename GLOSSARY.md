@@ -23,4 +23,17 @@ The main view: all active Notes in one masonry (column-flow) layout in a single 
 The restorable resting place for Notes the user is finished with. An Archived Note leaves the Board, can be viewed and unarchived back into its Stacks. Notes are never hard-deleted; Archiving is the only removal.
 
 ### Ticket
-Any active Note, seen from an agent's side of the glass: work the user assigns to an LLM/omp from the Board. A Ticket carries no extra structure — its body is the task description — and nothing marks it as such; the assignment lives in the conversation, and only the user archives it when done. Agents read the Board; they never write it.
+An Idea that has been Graduated, or an active Note assigned to an LLM/omp as work. Seen from the agent's side of the glass: the Board is where Tickets live, and only the user archives them when done. Agents read the Board; agents write Artifacts onto Ideas, never Notes.
+
+### Idea
+A captured concept with a lifecycle, stored in its own Ideas tab and never shown on the Board. An Idea carries a pipeline status (captured → researching → validated → killed → graduated), structured capture fields, tags, and an append-only list of Artifacts.
+
+### Artifact
+A research or evidence document attached to one Idea: either a markdown text artifact or a binary file artifact (up to 10 MB, stored in the database), each with a title, kind, source, and timestamp. Artifacts accumulate over an Idea's life (append-only). An agent (omp) writes any file type via the API; in the app the user creates text artifacts in an inline editor and uploads text files only — binaries never originate from the user.
+
+### Graduate
+The act of moving a validated Idea out of the Ideas tab and into the Board as a Ticket. In this model the Idea row becomes the Ticket — it is not copied — so its Artifacts and tags travel with it.
+
+### Killed
+The terminal status for an Idea the user has decided against. A Killed Idea leaves the Ideas list into a Killed archive (restorable), mirroring how Notes archive; nothing is ever hard-deleted.
+

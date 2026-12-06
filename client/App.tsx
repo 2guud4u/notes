@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react"
-import type { BoardState, Note, Stack } from "../shared/wire.ts"
+import type { BoardState, Idea, IdeaStatus, IdeasState, Note, Stack } from "../shared/wire.ts"
 import { ApiError, api } from "./services/api.ts"
 import { NoteModal, type NoteDraft } from "./components/NoteModal.tsx"
+import { IdeaModal, type IdeaDraft } from "./components/IdeaModal.tsx"
 import { StickyCard } from "./components/StickyCard.tsx"
 import { StackChips } from "./components/StackChips.tsx"
 import { useTheme } from "./hooks/useTheme.ts"
 
-type Tab = "board" | "archive"
+type Tab = "board" | "ideas" | "archive"
+
+const STATUS_STYLE: Record<IdeaStatus, string> = {
+  captured: "bg-[var(--surface)] text-[var(--muted)]",
+  researching: "bg-amber-100 text-amber-800",
+  validated: "bg-emerald-100 text-emerald-800",
+  killed: "bg-red-100 text-red-700",
+  graduated: "bg-sky-100 text-sky-800",
+}
 
 export function App(): ReactElement {
   const [board, setBoard] = useState<BoardState | null>(null)
@@ -107,6 +116,74 @@ export function App(): ReactElement {
     }
   }
 
+  // ---- Ideas tab ----
+  const [ideas, setIdeas] = useState<IdeasState | null>(null)
+  const [editingIdea, setEditingIdea] = useState<Idea | "new" | null>(null)
+  const [statusFilter, setStatusFilter] = useState<IdeaStatus | "all">("all")
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
+  const [showKilled, setShowKilled] = useState(false)
+
+  const reloadIdeas = () => api.ideas().then(
+    (s) => { setIdeas(s) },
+    (e: unknown) => setLoadError(e instanceof ApiError ? e.code : String(e)),
+  )
+  useEffect(() => { if (tab === "ideas") void reloadIdeas() }, [tab])
+
+  const visibleIdeas = useMemo(() => {
+    if (!ideas) return []
+    const q = query.trim().toLowerCase()
+    return ideas.ideas.filter((i) => {
+      if (i.status === "killed" && !showKilled) return false
+      if (statusFilter !== "all" && i.status !== statusFilter) return false
+      if (tagFilter && !i.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) return false
+      if (q.length > 0 && !(i.title.toLowerCase().includes(q) || i.body.toLowerCase().includes(q))) return false
+      return true
+    })
+  }, [ideas, statusFilter, tagFilter, showKilled, query])
+
+  async function saveIdea(draft: IdeaDraft, idea: Idea | null): Promise<boolean> {
+    try {
+      if (idea) await api.updateIdea(idea.id, draft)
+      else await api.createIdea(draft)
+      await reloadIdeas()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function setIdeaStatus(idea: Idea, status: IdeaStatus): Promise<boolean> {
+    try {
+      await api.setIdeaStatus(idea.id, status)
+      await reloadIdeas()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function graduateIdea(idea: Idea): Promise<boolean> {
+    try {
+      await api.graduateIdea(idea.id)
+      await reloadIdeas()
+      await reload()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function setIdeaArchived(idea: Idea, archived: boolean): Promise<boolean> {
+    try {
+      if (archived) await api.archiveIdea(idea.id)
+      else await api.unarchiveIdea(idea.id)
+      await reloadIdeas()
+      return true
+    } catch {
+      return false
+    }
+  }
+
   const editingNote = editing === "new" ? null : editing
 
   return (
@@ -115,7 +192,7 @@ export function App(): ReactElement {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <h1 className="text-lg font-bold tracking-tight">Notes</h1>
           <nav className="flex gap-1 text-sm">
-            {(["board", "archive"] as const).map((t) => (
+            {(["board", "ideas", "archive"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -132,14 +209,55 @@ export function App(): ReactElement {
             className="ml-auto min-w-0 w-40 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm outline-none focus:w-56 sm:w-56 sm:focus:w-72"
           />
         </div>
-        <StackChips
-          stacks={chipStacks}
-          selected={selected}
-          onToggle={(sid) =>
-            setSelected((cur) => (cur.includes(sid) ? cur.filter((x) => x !== sid) : [...cur, sid]))
-          }
-          onClear={() => setSelected([])}
-        />
+        {tab === "ideas" ? (
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-4 pb-3">
+            {(["all", "captured", "researching", "validated", "graduated"] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`rounded-full border px-2.5 py-0.5 text-xs capitalize ${
+                  statusFilter === s
+                    ? "border-[var(--foreground)] font-semibold"
+                    : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+            {(ideas?.tags ?? []).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTagFilter((cur) => (cur?.toLowerCase() === t.toLowerCase() ? null : t))}
+                className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  tagFilter?.toLowerCase() === t.toLowerCase()
+                    ? "border-[var(--foreground)] font-semibold"
+                    : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                #{t}
+              </button>
+            ))}
+            <button
+              onClick={() => setShowKilled((v) => !v)}
+              className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                showKilled
+                  ? "border-[var(--foreground)] font-semibold"
+                  : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              {showKilled ? "hiding killed" : "show killed"}
+            </button>
+          </div>
+        ) : (
+          <StackChips
+            stacks={chipStacks}
+            selected={selected}
+            onToggle={(sid) =>
+              setSelected((cur) => (cur.includes(sid) ? cur.filter((x) => x !== sid) : [...cur, sid]))
+            }
+            onClear={() => setSelected([])}
+          />
+        )}
       </header>
 
       <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex flex-col gap-3">
@@ -153,8 +271,8 @@ export function App(): ReactElement {
           {dark ? "☀" : "☾"}
         </button>
         <button
-          onClick={() => setEditing("new")}
-          aria-label="Add note"
+          onClick={() => (tab === "ideas" ? setEditingIdea("new") : setEditing("new"))}
+          aria-label={tab === "ideas" ? "Add idea" : "Add note"}
           className="grid size-12 place-items-center rounded-full bg-[var(--foreground)] text-xl font-semibold text-[var(--background)] shadow-md"
         >
           +
@@ -167,25 +285,71 @@ export function App(): ReactElement {
             Failed to load board ({loadError}).
           </p>
         )}
-        {board && visible.length === 0 && (
-          <p className="py-16 text-center text-sm text-[var(--muted)]">
-            {tab === "archive" ? "Nothing archived." : selected.length > 0 || query ? "No notes match." : "No notes yet — hit + to write one."}
-          </p>
-        )}
-        <div className="gap-[14px] columns-[190px]">
-          {visible.map((note) => (
-            <div key={note.id} className="mb-[14px] break-inside-avoid">
-              <StickyCard
-                note={note}
-                stacks={note.stack_ids.map((sid) => stackById.get(sid)).filter((s): s is Stack => !!s)}
-                faded={tab === "archive"}
-                draggable={tab === "board"}
-                onOpen={() => setEditing(note)}
-                onDropOn={(dragId) => void reorder(dragId, note.id)}
-              />
+        {tab === "ideas" ? (
+          <>
+            {ideas && visibleIdeas.length === 0 && (
+              <p className="py-16 text-center text-sm text-[var(--muted)]">
+                {statusFilter !== "all" || tagFilter || query ? "No ideas match." : "No ideas yet — hit + to capture one."}
+              </p>
+            )}
+            <div className="gap-[14px] columns-[190px]">
+              {visibleIdeas.map((idea) => (
+                <div key={idea.id} className="mb-[14px] break-inside-avoid">
+                  <button
+                    onClick={() => setEditingIdea(idea)}
+                    className="paper sticky-card w-full cursor-pointer py-3 pl-[18px] pr-[13px] text-left"
+                  >
+                    <div className="flex items-start gap-2">
+                      <h3 className="m-0 min-w-0 flex-1 break-words text-[13.5px] font-semibold leading-tight">
+                        {idea.title || "Untitled idea"}
+                      </h3>
+                      <span className={`shrink-0 rounded-full px-2 py-px text-[10px] capitalize ${STATUS_STYLE[idea.status]}`}>
+                        {idea.status}
+                      </span>
+                    </div>
+                    {idea.problem && (
+                      <p className="mt-1 line-clamp-3 text-[12px] leading-[1.45] text-[#57534e]">{idea.problem}</p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {idea.tags.map((t) => (
+                        <span key={t} className="rounded-full bg-black/[0.08] px-[7px] py-px text-[10px] text-[#44403c]">
+                          #{t}
+                        </span>
+                      ))}
+                      {idea.artifact_count > 0 && (
+                        <span className="ml-auto text-[10px] text-[var(--muted)]">
+                          📎 {idea.artifact_count}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        ) : (
+          <>
+            {board && visible.length === 0 && (
+              <p className="py-16 text-center text-sm text-[var(--muted)]">
+                {tab === "archive" ? "Nothing archived." : selected.length > 0 || query ? "No notes match." : "No notes yet — hit + to write one."}
+              </p>
+            )}
+            <div className="gap-[14px] columns-[190px]">
+              {visible.map((note) => (
+                <div key={note.id} className="mb-[14px] break-inside-avoid">
+                  <StickyCard
+                    note={note}
+                    stacks={note.stack_ids.map((sid) => stackById.get(sid)).filter((s): s is Stack => !!s)}
+                    faded={tab === "archive"}
+                    draggable={tab === "board"}
+                    onOpen={() => setEditing(note)}
+                    onDropOn={(dragId) => void reorder(dragId, note.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </main>
 
       {editing && (
@@ -197,6 +361,25 @@ export function App(): ReactElement {
           onSave={(draft) => saveNote(draft, editingNote)}
           onArchive={editingNote ? (archived) => setArchived(editingNote, archived) : undefined}
           onCreateStack={createStack}
+        />
+      )}
+
+      {editingIdea && (
+        <IdeaModal
+          idea={editingIdea === "new" ? null : editingIdea}
+          allTags={ideas?.tags ?? []}
+          onClose={() => setEditingIdea(null)}
+          onSave={(draft) => saveIdea(draft, editingIdea === "new" ? null : editingIdea)}
+          onStatus={(status) =>
+            editingIdea !== "new" ? setIdeaStatus(editingIdea, status) : Promise.resolve(true)
+          }
+          onGraduate={() =>
+            editingIdea !== "new" ? graduateIdea(editingIdea) : Promise.resolve(false)
+          }
+          onArchive={(archived) =>
+            editingIdea !== "new" ? setIdeaArchived(editingIdea, archived) : Promise.resolve(true)
+          }
+          onChanged={() => void reloadIdeas()}
         />
       )}
     </div>

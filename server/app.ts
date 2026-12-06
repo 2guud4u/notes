@@ -7,6 +7,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { BoardState, Note, Stack } from "../shared/wire.ts"
 import { notesRoutes } from "./routes/notes.ts"
 import { stacksRoutes } from "./routes/stacks.ts"
+import { ideasRoutes } from "./routes/ideas.ts"
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -54,9 +55,10 @@ export function createApp(db: Database): Hono {
 
   app.get("/api/board", (c) => {
     // One global manual order; archived notes come back too, client splits the tabs.
+    // Ideas (kind='idea') live in their own tab and never appear on the Board (ADR-0003).
     const rows = db
       .prepare(
-        `SELECT id FROM notes ORDER BY "order" ASC, id ASC`,
+        `SELECT id FROM notes WHERE kind IS NULL ORDER BY "order" ASC, id ASC`,
       )
       .all() as IdRow[]
     const notes = rows.map((r) => noteWithStacks(db, r.id)).filter((n): n is Note => !!n)
@@ -69,6 +71,7 @@ export function createApp(db: Database): Hono {
 
   app.route("/api/notes", notesRoutes(db))
   app.route("/api/stacks", stacksRoutes(db))
+  app.route("/api/ideas", ideasRoutes(db))
 
   // SPA: serve built files from dist/client; anything unknown (non-API) gets index.html.
   const clientRoot = path.resolve("dist/client")

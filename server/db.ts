@@ -22,8 +22,17 @@ function migrate(db: Database.Database) {
       archived   INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
       "order"    INTEGER NOT NULL,
       created_at TEXT    NOT NULL,
-      updated_at TEXT    NOT NULL
+      updated_at TEXT    NOT NULL,
+      -- Idea-ness (ADR-0003): NULL = plain Note; 'idea' = Idea with a pipeline status.
+      kind       TEXT    CHECK (kind IN ('idea')),
+      status     TEXT    CHECK (status IN ('captured', 'researching', 'validated', 'killed', 'graduated')),
+      problem    TEXT    NOT NULL DEFAULT '',
+      audience   TEXT    NOT NULL DEFAULT '',
+      solution   TEXT    NOT NULL DEFAULT ''
     );
+
+    -- Bookkeeping for idempotent ALTER TABLE ADD COLUMN (SQLite lacks IF NOT EXISTS there).
+    CREATE TABLE IF NOT EXISTS _schema_migrations (name TEXT PRIMARY KEY);
 
     CREATE TABLE IF NOT EXISTS stacks (
       id    INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,7 +47,43 @@ function migrate(db: Database.Database) {
       position INTEGER NOT NULL,
       PRIMARY KEY (note_id, stack_id)
     );
+
+    -- Append-only research/evidence artifacts on an Idea (ADR-0003): text or binary file, ≤10 MB.
+    CREATE TABLE IF NOT EXISTS artifacts (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      note_id    INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+      kind       TEXT    NOT NULL CHECK (kind IN ('text', 'file')),
+      title      TEXT    NOT NULL DEFAULT '',
+      source     TEXT    NOT NULL DEFAULT '',
+      mime       TEXT    NOT NULL DEFAULT '',
+      filename   TEXT    NOT NULL DEFAULT '',
+      size       INTEGER NOT NULL DEFAULT 0,
+      body       TEXT,
+      data       BLOB,
+      created_at TEXT    NOT NULL
+    );
+
+    -- Ideas-only tags (Stacks stay a Board concept).
+    CREATE TABLE IF NOT EXISTS idea_tags (
+      note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+      tag     TEXT    NOT NULL COLLATE NOCASE,
+      PRIMARY KEY (note_id, tag)
+    );
   `)
+  // DBs created before the Ideas feature: add the idea columns in place.
+  addColumnIfMissing(db, "notes", "kind", "TEXT CHECK (kind IN ('idea'))")
+  addColumnIfMissing(db, "notes", "status", "TEXT CHECK (status IN ('captured', 'researching', 'validated', 'killed', 'graduated'))")
+  addColumnIfMissing(db, "notes", "problem", "TEXT NOT NULL DEFAULT ''")
+  addColumnIfMissing(db, "notes", "audience", "TEXT NOT NULL DEFAULT ''")
+  addColumnIfMissing(db, "notes", "solution", "TEXT NOT NULL DEFAULT ''")
+}
+
+/** Idempotent ADD COLUMN: fresh DBs get the columns in CREATE TABLE, so check real presence, not just the log. */
+function addColumnIfMissing(db: Database.Database, table: string, column: string, ddl: string): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+  if (cols.some((c) => c.name === column)) return
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`)
+  db.prepare(`INSERT OR IGNORE INTO _schema_migrations (name) VALUES (?)`).run(`${table}.${column}`)
 }
 
 /** Next sticky color, round-robin over the palette by stack count. */

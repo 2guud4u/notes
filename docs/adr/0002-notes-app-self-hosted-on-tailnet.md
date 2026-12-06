@@ -10,4 +10,6 @@ SQLite on the host was picked over D1 specifically so a future local LLM can rea
 database directly on the same box (or over the tailnet) with sqlite3, with no API or export layer
 built today. Rejected: Next.js on the same host (SSR buys nothing for single-user CRUD),
 Next/Worker on Cloudflare (no tailnet-only enforcement; LLM access would need an API). No backups,
-no attachments, no user accounts, and no LLM interface are in scope deliberately.
+no user accounts, and no LLM interface are in scope deliberately. Attachments were originally out of
+scope too; ADR-0003 reopens that for Idea artifacts only — binary research files (≤10 MB) are stored
+as BLOBs in the same SQLite file, so the one-backup-unit property holds.
