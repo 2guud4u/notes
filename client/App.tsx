@@ -311,7 +311,7 @@ export function App(): ReactElement {
                       <p className="mt-1 line-clamp-3 text-[12px] leading-[1.45] text-[#57534e]">{idea.problem}</p>
                     )}
                     {idea.status === "killed" && idea.kill_reason && (
-                      <p className="mt-1.5 line-clamp-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] leading-snug text-red-700" title={idea.kill_reason}>
+                      <p className="mt-1.5 line-clamp-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] leading-snug text-[#292524]" title={idea.kill_reason}>
                         ✕ {idea.kill_reason}
                       </p>
                     )}
