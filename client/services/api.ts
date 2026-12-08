@@ -1,4 +1,4 @@
-import type { BoardState, Note, Stack } from "../../shared/wire.ts"
+import type { Artifact, BoardState, Idea, IdeasState, Note, Stack } from "../../shared/wire.ts"
 
 /** The whole API surface; every response carries snake_case wire types. */
 
