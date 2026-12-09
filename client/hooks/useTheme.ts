@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** Dark by default — the user picked the dark board. */
-export function useTheme(): { dark: boolean; toggle: () => void } {
+export function useTheme() {
   const [dark, setDark] = useState(() => localStorage.getItem("notes.theme") !== "light")
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark)

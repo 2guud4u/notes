@@ -9,7 +9,7 @@ import { notesRoutes } from "./routes/notes.ts"
 import { stacksRoutes } from "./routes/stacks.ts"
 import { ideasRoutes } from "./routes/ideas.ts"
 
-const MIME: Record<string, string> = {
+const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -18,10 +18,11 @@ const MIME: Record<string, string> = {
   ".png": "image/png",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
-}
+} as const
 
 function contentType(file: string): string {
-  return MIME[path.extname(file)] ?? "application/octet-stream"
+  const ext = path.extname(file)
+  return Object.hasOwn(MIME, ext) ? MIME[ext as keyof typeof MIME] : "application/octet-stream"
 }
 
 /** Single error source: { error: snake_case_code } on the wire, like wts. */

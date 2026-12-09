@@ -8,7 +8,7 @@ export default defineConfig({
     // Temporarily disabled for the migration baseline; each rule gets its own
     // evaluation commit afterward.
     '@nkzw/no-instanceof': 'off',
-    'quality/no-known-value-widening': 'off',
+
     'quality/no-unsafe-dictionary-type': 'off',
     'react/button-has-type': 'off',
     'react/set-state-in-effect': 'off',
