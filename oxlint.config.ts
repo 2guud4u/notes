@@ -11,7 +11,7 @@ export default defineConfig({
 
 
     'react/button-has-type': 'off',
-    'react/set-state-in-effect': 'off',
+
     'typescript/array-type': 'off',
     'typescript/no-misused-promises': 'off',
 

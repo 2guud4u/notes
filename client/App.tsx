@@ -23,7 +23,7 @@ const STATUS_STYLE: Record<IdeaStatus, string> = {
 export function App(): ReactElement {
   const [board, setBoard] = useState<BoardState | null>(null)
   const [tab, setTab] = useState<Tab>("board")
-  const [selected, setSelected] = useState<Array<number>>([])
+  const [selectedRaw, setSelected] = useState<Array<number>>([])
   const [query, setQuery] = useState("")
   const [editing, setEditing] = useState<Note | "new" | null>(null)
   const { dark, toggle } = useTheme()
@@ -38,18 +38,6 @@ export function App(): ReactElement {
   const byId = useMemo(() => new Map(board?.notes.map((n) => [n.id, n] as const)), [board])
   const stackById = useMemo(() => new Map(board?.stacks.map((s) => [s.id, s] as const)), [board])
 
-  /** Tab + chips (AND) + search, over the global order; relative order survives filtering. */
-  const visible = useMemo(() => {
-    if (!board) {return []}
-    const q = query.trim().toLowerCase()
-    return board.notes.filter((n) => {
-      if ((tab === "archive") !== n.archived) {return false}
-      if (selected.length > 0 && !selected.every((sid) => n.stack_ids.includes(sid))) {return false}
-      if (q.length > 0 && !(n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))) {return false}
-      return true
-    })
-  }, [board, tab, selected, query])
-
   /** Chips list only Stacks with ≥1 Note on the current tab; search and chip selection don't affect chip visibility (it would flicker per keystroke). */
   const chipStacks = useMemo(() => {
     if (!board) {return []}
@@ -62,13 +50,21 @@ export function App(): ReactElement {
   }, [board, tab])
 
   // A selected chip that just hid (tab switch, last note moved) must not keep filtering invisibly.
-  useEffect(() => {
-    const ids = new Set(chipStacks.map((s) => s.id))
-    setSelected((cur) => {
-      const next = cur.filter((id) => ids.has(id))
-      return next.length === cur.length ? cur : next
+  // Derived during render instead of a cascading setState effect.
+  const visibleStackIds = new Set(chipStacks.map((s) => s.id))
+  const selected = selectedRaw.filter((id) => visibleStackIds.has(id))
+
+  /** Tab + chips (AND) + search, over the global order; relative order survives filtering. */
+  const visible = useMemo(() => {
+    if (!board) {return []}
+    const q = query.trim().toLowerCase()
+    return board.notes.filter((n) => {
+      if ((tab === "archive") !== n.archived) {return false}
+      if (selected.length > 0 && !selected.every((sid) => n.stack_ids.includes(sid))) {return false}
+      if (q.length > 0 && !(n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))) {return false}
+      return true
     })
-  }, [chipStacks])
+  }, [board, tab, selected, query])
 
   /** Drag reorder happens in the full global order; filtered views keep relative order. */
   async function reorder(dragId: number, overId: number) {
