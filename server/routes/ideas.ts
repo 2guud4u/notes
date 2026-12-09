@@ -260,35 +260,6 @@ export function ideasRoutes(db: Database): Hono {
     )
   })
 
-  /** Multipart file artifact: field `file` (any type, ≤10 MB; agent-written — the UI only offers text). */
-  async function createFileArtifact(c: Context, db: Database, ideaId: number): Promise<Response> {
-    let form: FormData
-    try {
-      form = await c.req.formData()
-    } catch {
-      return err(c, 400, "bad_form")
-    }
-    const file = form.get("file")
-    if (!(file instanceof File)) {return err(c, 400, "bad_artifact")}
-    if (file.size > MAX_ARTIFACT_BYTES) {return err(c, 413, "artifact_too_large")}
-    const title = String(form.get("title") ?? file.name)
-    const source = String(form.get("source") ?? "")
-    const buf = Buffer.from(await file.arrayBuffer())
-    const now = new Date().toISOString()
-    const info = db
-      .prepare(
-        `INSERT INTO artifacts (note_id, kind, title, source, mime, filename, size, body, data, created_at)
-         VALUES (?, 'file', ?, ?, ?, ?, ?, NULL, ?, ?)`,
-      )
-      .run(ideaId, title, source, file.type || "application/octet-stream", file.name, buf.byteLength, buf, now)
-    return c.json(
-      db.prepare(`SELECT id, note_id, kind, title, source, mime, filename, size, created_at FROM artifacts WHERE id = ?`).get(
-        Number(info.lastInsertRowid),
-      ),
-      201,
-    )
-  }
-
   /** List artifacts (metadata only; text bodies included, file blobs never). */
   app.get("/:id/artifacts", (c) => {
     const ideaId = Number(c.req.param("id"))
@@ -330,6 +301,35 @@ export function ideasRoutes(db: Database): Hono {
   })
 
   return app
+}
+
+/** Multipart file artifact: field `file` (any type, ≤10 MB; agent-written — the UI only offers text). */
+async function createFileArtifact(c: Context, db: Database, ideaId: number): Promise<Response> {
+  let form: FormData
+  try {
+    form = await c.req.formData()
+  } catch {
+    return err(c, 400, "bad_form")
+  }
+  const file = form.get("file")
+  if (!(file instanceof File)) {return err(c, 400, "bad_artifact")}
+  if (file.size > MAX_ARTIFACT_BYTES) {return err(c, 413, "artifact_too_large")}
+  const title = String(form.get("title") ?? file.name)
+  const source = String(form.get("source") ?? "")
+  const buf = Buffer.from(await file.arrayBuffer())
+  const now = new Date().toISOString()
+  const info = db
+    .prepare(
+      `INSERT INTO artifacts (note_id, kind, title, source, mime, filename, size, body, data, created_at)
+       VALUES (?, 'file', ?, ?, ?, ?, ?, NULL, ?, ?)`,
+    )
+    .run(ideaId, title, source, file.type || "application/octet-stream", file.name, buf.byteLength, buf, now)
+  return c.json(
+    db.prepare(`SELECT id, note_id, kind, title, source, mime, filename, size, created_at FROM artifacts WHERE id = ?`).get(
+      Number(info.lastInsertRowid),
+    ),
+    201,
+  )
 }
 
 function setArchived(c: Context, db: Database, ideaId: number, flag: 0 | 1): Response {

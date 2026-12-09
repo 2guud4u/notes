@@ -19,7 +19,7 @@ export default defineConfig({
     'typescript/no-unsafe-assignment': 'off',
     'typescript/no-unsafe-member-access': 'off',
     'typescript/no-unsafe-type-assertion': 'off',
-    'unicorn/consistent-function-scoping': 'off',
+
   },
   ignorePatterns: cloudflare.ignorePatterns,
   overrides: [
