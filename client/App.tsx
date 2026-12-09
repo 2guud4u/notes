@@ -79,7 +79,7 @@ export function App(): ReactElement {
     if (from < 0 || to < 0) {return}
     ids.splice(from, 1)
     ids.splice(to, 0, dragId)
-    setBoard({ ...board, notes: ids.map((id) => byId.get(id)!).filter(Boolean) })
+    setBoard({ ...board, notes: ids.map((id) => byId.get(id)).filter((n): n is Note => !!n) })
     try {
       await api.reorder(ids)
     } catch {
