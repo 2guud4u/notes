@@ -366,11 +366,13 @@ export function IdeaModal({
                   {new Date(a.created_at).toLocaleDateString()}
                 </span>
                 <button type="button"
-                  onClick={async () => {
-                    await api.deleteArtifact(idea.id, a.id)
-                    onChanged()
-                    const r = await api.ideaArtifacts(idea.id)
-                    setArtifacts(r.artifacts)
+                  onClick={() => {
+                    void (async () => {
+                      await api.deleteArtifact(idea.id, a.id)
+                      onChanged()
+                      const r = await api.ideaArtifacts(idea.id)
+                      setArtifacts(r.artifacts)
+                    })()
                   }}
                   className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
                   title="Delete artifact"
@@ -391,11 +393,13 @@ export function IdeaModal({
           {idea && (
             <>
               <button type="button"
-                onClick={async () => {
-                  setBusy(true)
-                  const ok = await onGraduate()
-                  setBusy(false)
-                  if (ok) {onClose()}
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true)
+                    const ok = await onGraduate()
+                    setBusy(false)
+                    if (ok) {onClose()}
+                  })()
                 }}
                 disabled={busy || status === "graduated"}
                 className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm hover:text-[var(--foreground)] disabled:opacity-50"
@@ -404,11 +408,13 @@ export function IdeaModal({
                 Graduate → Board
               </button>
               <button type="button"
-                onClick={async () => {
-                  setBusy(true)
-                  const ok = await onArchive(!idea.archived)
-                  setBusy(false)
-                  if (ok) {onClose()}
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true)
+                    const ok = await onArchive(!idea.archived)
+                    setBusy(false)
+                    if (ok) {onClose()}
+                  })()
                 }}
                 className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)]"
               >
