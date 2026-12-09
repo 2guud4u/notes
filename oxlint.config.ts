@@ -8,8 +8,6 @@ export default defineConfig({
     // Temporarily disabled for the migration baseline; each rule gets its own
     // evaluation commit afterward.
     '@nkzw/no-instanceof': 'off',
-    'eslint/no-console': 'off', // server entry + test/smoke.mjs log; see per-rule commit
-
     'quality/no-known-value-widening': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
     'react/button-has-type': 'off',
@@ -24,4 +22,11 @@ export default defineConfig({
     'unicorn/consistent-function-scoping': 'off',
   },
   ignorePatterns: cloudflare.ignorePatterns,
+  overrides: [
+    {
+      // The server entry logs its bind address; the smoke test reports results.
+      files: ['server/index.ts', 'test/smoke.mjs'],
+      rules: { 'no-console': 'off' },
+    },
+  ],
 });
