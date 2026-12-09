@@ -15,7 +15,7 @@ export default defineConfig({
     'typescript/array-type': 'off',
 
 
-    'typescript/no-unsafe-argument': 'off',
+
 
 
     'typescript/no-unsafe-type-assertion': 'off',
