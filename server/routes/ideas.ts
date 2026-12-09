@@ -36,11 +36,11 @@ export function ideaWithMeta(db: Database, id: number): Idea | undefined {
        FROM notes WHERE id = ?`,
     )
     .get(id) as NoteRow | undefined
-  if (!row || row.kind !== "idea") return undefined
+  if (!row || row.kind !== "idea") {return undefined}
   const tags = (
-    db.prepare(`SELECT tag FROM idea_tags WHERE note_id = ? ORDER BY tag COLLATE NOCASE`).all(id) as {
+    db.prepare(`SELECT tag FROM idea_tags WHERE note_id = ? ORDER BY tag COLLATE NOCASE`).all(id) as Array<{
       tag: string
-    }[]
+    }>
   ).map((r) => r.tag)
   const { n } = db
     .prepare(`SELECT COUNT(*) AS n FROM artifacts WHERE note_id = ?`)
@@ -64,11 +64,11 @@ function isIdea(db: Database, id: number): boolean {
   return !!db.prepare(`SELECT 1 FROM notes WHERE id = ? AND kind = 'idea'`).get(id)
 }
 
-function parseTags(raw: unknown): string[] | undefined {
-  if (!Array.isArray(raw)) return undefined
-  const tags: string[] = []
+function parseTags(raw: unknown): Array<string> | undefined {
+  if (!Array.isArray(raw)) {return undefined}
+  const tags: Array<string> = []
   for (const v of raw) {
-    if (typeof v !== "string") return undefined
+    if (typeof v !== "string") {return undefined}
     const t = v.trim()
     if (t.length === 0 || t.length > 64 || tags.some((x) => x.toLowerCase() === t.toLowerCase())) {
       return undefined
@@ -85,11 +85,11 @@ export function ideasRoutes(db: Database): Hono {
   app.get("/", (c) => {
     const rows = db
       .prepare(`SELECT id FROM notes WHERE kind = 'idea' ORDER BY "order" ASC, id ASC`)
-      .all() as { id: number }[]
+      .all() as Array<{ id: number }>
     const ideas = rows.map((r) => ideaWithMeta(db, r.id)).filter((i): i is Idea => !!i)
-    const tags = (db.prepare(`SELECT DISTINCT tag FROM idea_tags ORDER BY tag COLLATE NOCASE`).all() as {
+    const tags = (db.prepare(`SELECT DISTINCT tag FROM idea_tags ORDER BY tag COLLATE NOCASE`).all() as Array<{
       tag: string
-    }[]).map((r) => r.tag)
+    }>).map((r) => r.tag)
     return c.json({ ideas, tags })
   })
 
@@ -108,10 +108,10 @@ export function ideasRoutes(db: Database): Hono {
     const solution = typeof payload.solution === "string" ? payload.solution : ""
     const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason : ""
     const tags = payload.tags === undefined ? [] : parseTags(payload.tags)
-    if (!tags) return err(c, 400, "bad_tags")
+    if (!tags) {return err(c, 400, "bad_tags")}
     const status =
       payload.status === undefined ? "captured" : payload.status
-    if (!IDEA_STATUSES.includes(status as IdeaStatus)) return err(c, 400, "bad_status")
+    if (!IDEA_STATUSES.includes(status as IdeaStatus)) {return err(c, 400, "bad_status")}
 
     const now = new Date().toISOString()
     const { m } = db.prepare(`SELECT COALESCE(MAX("order"), -1) AS m FROM notes`).get() as { m: number }
@@ -125,7 +125,7 @@ export function ideasRoutes(db: Database): Hono {
         .run(title, body, m + 1, now, now, status, problem, audience, solution, killReason)
       const id = Number(info.lastInsertRowid)
       const addTag = db.prepare(`INSERT OR IGNORE INTO idea_tags (note_id, tag) VALUES (?, ?)`)
-      for (const t of tags) addTag.run(id, t)
+      for (const t of tags) {addTag.run(id, t)}
       return id
     })()
     return c.json(ideaWithMeta(db, ideaId), 201)
@@ -139,7 +139,7 @@ export function ideasRoutes(db: Database): Hono {
   /** Partial update: title, body, problem, audience, solution, kill_reason, tags, status. */
   app.put("/:id", async (c) => {
     const ideaId = Number(c.req.param("id"))
-    if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+    if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     let payload: Record<string, unknown>
     try {
       payload = await c.req.json<Record<string, unknown>>()
@@ -153,7 +153,7 @@ export function ideasRoutes(db: Database): Hono {
     const solution = typeof payload.solution === "string" ? payload.solution : undefined
     const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason : undefined
     const tags = payload.tags === undefined ? undefined : parseTags(payload.tags)
-    if (payload.tags !== undefined && !tags) return err(c, 400, "bad_tags")
+    if (payload.tags !== undefined && !tags) {return err(c, 400, "bad_tags")}
     const status = payload.status
     if (status !== undefined && !IDEA_STATUSES.includes(status as IdeaStatus)) {
       return err(c, 400, "bad_status")
@@ -176,7 +176,7 @@ export function ideasRoutes(db: Database): Hono {
       if (tags) {
         db.prepare(`DELETE FROM idea_tags WHERE note_id = ?`).run(ideaId)
         const addTag = db.prepare(`INSERT OR IGNORE INTO idea_tags (note_id, tag) VALUES (?, ?)`)
-        for (const t of tags) addTag.run(ideaId, t)
+        for (const t of tags) {addTag.run(ideaId, t)}
       }
     })()
     return c.json(ideaWithMeta(db, ideaId))
@@ -185,7 +185,7 @@ export function ideasRoutes(db: Database): Hono {
   /** Pipeline status change (captured → researching → …). Killing requires a reason; leaving killed clears it. */
   app.post("/:id/status", async (c) => {
     const ideaId = Number(c.req.param("id"))
-    if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+    if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     let payload: { status?: unknown; kill_reason?: unknown }
     try {
       payload = await c.req.json<{ status?: unknown; kill_reason?: unknown }>()
@@ -197,7 +197,7 @@ export function ideasRoutes(db: Database): Hono {
       return err(c, 400, "bad_status")
     }
     const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason.trim() : ""
-    if (status === "killed" && killReason.length === 0) return err(c, 400, "kill_reason_required")
+    if (status === "killed" && killReason.length === 0) {return err(c, 400, "kill_reason_required")}
     db.prepare(`UPDATE notes SET status = ?, kill_reason = ?, updated_at = ? WHERE id = ?`).run(
       status,
       status === "killed" ? killReason : "",
@@ -210,7 +210,7 @@ export function ideasRoutes(db: Database): Hono {
   /** Graduate: the idea row becomes a Ticket on the Board — kind flips to NULL, artifacts/tags ride along. */
   app.post("/:id/graduate", (c) => {
     const ideaId = Number(c.req.param("id"))
-    if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+    if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     db.prepare(`UPDATE notes SET kind = NULL, status = 'graduated', updated_at = ? WHERE id = ?`).run(
       new Date().toISOString(),
       ideaId,
@@ -227,7 +227,7 @@ export function ideasRoutes(db: Database): Hono {
   /** JSON text artifact. Body: { title?, body, source?, kind?: 'text' }. */
   app.post("/:id/artifacts", async (c) => {
     const ideaId = Number(c.req.param("id"))
-    if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+    if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     const contentType = c.req.header("content-type") ?? ""
     if (contentType.includes("multipart/form-data")) {
       return createFileArtifact(c, db, ideaId)
@@ -239,13 +239,13 @@ export function ideasRoutes(db: Database): Hono {
       return err(c, 400, "bad_json")
     }
     const body = typeof payload.body === "string" ? payload.body : undefined
-    if (body === undefined) return err(c, 400, "bad_artifact")
+    if (body === undefined) {return err(c, 400, "bad_artifact")}
     const title = typeof payload.title === "string" ? payload.title : ""
     const source = typeof payload.source === "string" ? payload.source : ""
     const kind = payload.kind === undefined ? "text" : payload.kind
-    if (kind !== "text") return err(c, 400, "bad_artifact")
+    if (kind !== "text") {return err(c, 400, "bad_artifact")}
     const bytes = Buffer.byteLength(body, "utf8")
-    if (bytes > MAX_ARTIFACT_BYTES) return err(c, 413, "artifact_too_large")
+    if (bytes > MAX_ARTIFACT_BYTES) {return err(c, 413, "artifact_too_large")}
     const now = new Date().toISOString()
     const info = db
       .prepare(
@@ -270,8 +270,8 @@ export function ideasRoutes(db: Database): Hono {
       return err(c, 400, "bad_form")
     }
     const file = form.get("file")
-    if (!(file instanceof File)) return err(c, 400, "bad_artifact")
-    if (file.size > MAX_ARTIFACT_BYTES) return err(c, 413, "artifact_too_large")
+    if (!(file instanceof File)) {return err(c, 400, "bad_artifact")}
+    if (file.size > MAX_ARTIFACT_BYTES) {return err(c, 413, "artifact_too_large")}
     const title = String(form.get("title") ?? file.name)
     const source = String(form.get("source") ?? "")
     const buf = Buffer.from(await file.arrayBuffer())
@@ -293,13 +293,13 @@ export function ideasRoutes(db: Database): Hono {
   /** List artifacts (metadata only; text bodies included, file blobs never). */
   app.get("/:id/artifacts", (c) => {
     const ideaId = Number(c.req.param("id"))
-    if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+    if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     const rows = db
       .prepare(
         `SELECT id, note_id, kind, title, source, mime, filename, size, body, created_at
          FROM artifacts WHERE note_id = ? ORDER BY created_at ASC, id ASC`,
       )
-      .all(ideaId) as ArtifactRow[]
+      .all(ideaId) as Array<ArtifactRow>
     return c.json({ artifacts: rows })
   })
 
@@ -312,13 +312,13 @@ export function ideasRoutes(db: Database): Hono {
       .get(artifactId, ideaId) as
       | (ArtifactRow & { data: Buffer | null })
       | undefined
-    if (!row) return err(c, 404, "artifact_not_found")
+    if (!row) {return err(c, 404, "artifact_not_found")}
     if (row.kind === "text") {
       return c.body(row.body ?? "", 200, { "Content-Type": row.mime || "text/markdown; charset=utf-8" })
     }
     return c.body(Buffer.from(row.data ?? []), 200, {
       "Content-Type": row.mime || "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${row.filename.replace(/"/g, "")}"`,
+      "Content-Disposition": `attachment; filename="${row.filename.replaceAll('"', "")}"`,
     })
   })
 
@@ -326,7 +326,7 @@ export function ideasRoutes(db: Database): Hono {
     const ideaId = Number(c.req.param("id"))
     const artifactId = Number(c.req.param("artifactId"))
     const info = db.prepare(`DELETE FROM artifacts WHERE id = ? AND note_id = ?`).run(artifactId, ideaId)
-    if (info.changes === 0) return err(c, 404, "artifact_not_found")
+    if (info.changes === 0) {return err(c, 404, "artifact_not_found")}
     return c.json({ ok: true })
   })
 
@@ -334,7 +334,7 @@ export function ideasRoutes(db: Database): Hono {
 }
 
 function setArchived(c: Context, db: Database, ideaId: number, flag: 0 | 1): Response {
-  if (!isIdea(db, ideaId)) return err(c, 404, "idea_not_found")
+  if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
   db.prepare(`UPDATE notes SET archived = ?, updated_at = ? WHERE id = ?`).run(
     flag,
     new Date().toISOString(),

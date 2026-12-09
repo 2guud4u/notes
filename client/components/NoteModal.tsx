@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactElement } from "react"
+import { useEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import type { Note, Stack } from "../../shared/wire.ts"
 import { darken } from "../../shared/wire.ts"
 import { renderMarkdown } from "../utils/markdown.ts"
 
-export type NoteDraft = { title: string; body: string; stack_ids: number[] }
+export type NoteDraft = { title: string; body: string; stack_ids: Array<number> }
 
 /** Board and Archive share this modal: title, Markdown w/ preview, type-to-create stack multi-select, Archive/Unarchive. */
 export function NoteModal({
@@ -16,8 +17,8 @@ export function NoteModal({
   onCreateStack,
 }: {
   note: Note | null
-  initialStackIds: number[]
-  stacks: Stack[]
+  initialStackIds: Array<number>
+  stacks: Array<Stack>
   onClose: () => void
   onSave: (draft: NoteDraft) => Promise<boolean>
   onArchive?: (archived: boolean) => Promise<boolean>
@@ -25,7 +26,7 @@ export function NoteModal({
 }): ReactElement {
   const [title, setTitle] = useState(note?.title ?? "")
   const [body, setBody] = useState(note?.body ?? "")
-  const [stackIds, setStackIds] = useState<number[]>(note?.stack_ids ?? initialStackIds)
+  const [stackIds, setStackIds] = useState<Array<number>>(note?.stack_ids ?? initialStackIds)
   const [query, setQuery] = useState("")
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -35,7 +36,7 @@ export function NoteModal({
   // Cmd/Ctrl+Shift+X toggles ~~strikethrough~~ on the selection, or the caret's line if nothing is selected.
   function toggleStrikethrough() {
     const el = bodyRef.current
-    if (!el) return
+    if (!el) {return}
     const { selectionStart: start, selectionEnd: end } = el
     let from = start
     let to = end
@@ -64,9 +65,9 @@ export function NoteModal({
   useEffect(() => { titleRef.current?.focus() }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return onClose()
+      if (e.key === "Escape") {return onClose()}
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "x" || e.key === "X")) {
-        if (!bodyRef.current || preview) return
+        if (!bodyRef.current || preview) {return}
         e.preventDefault()
         toggleStrikethrough()
       }
@@ -82,7 +83,7 @@ export function NoteModal({
   /** Reuse an existing stack by name (NOCASE) or create it; returns its id. */
   async function resolveStackId(name: string): Promise<number | null> {
     const trimmed = name.trim()
-    if (trimmed.length === 0) return null
+    if (trimmed.length === 0) {return null}
     const existing = stacks.find((s) => s.name.toLowerCase() === trimmed.toLowerCase())
     const stack = existing ?? (await onCreateStack(trimmed))
     return stack?.id ?? null
@@ -90,7 +91,7 @@ export function NoteModal({
 
   async function addStackByName(name: string): Promise<boolean> {
     const id = await resolveStackId(name)
-    if (id === null) return false
+    if (id === null) {return false}
     setStackIds((cur) => (cur.includes(id) ? cur : [...cur, id]))
     setQuery("")
     return true
@@ -101,10 +102,10 @@ export function NoteModal({
     // A stack name typed but never Enter'd still joins on save.
     let ids = stackIds
     const pendingId = await resolveStackId(query)
-    if (pendingId !== null && !ids.includes(pendingId)) ids = [...ids, pendingId]
+    if (pendingId !== null && !ids.includes(pendingId)) {ids = [...ids, pendingId]}
     const ok = await onSave({ title, body, stack_ids: ids })
     setBusy(false)
-    if (ok) onClose()
+    if (ok) {onClose()}
   }
 
   // Reorder = move clicked chip to front = it becomes the Primary Stack (color follows).
@@ -134,7 +135,7 @@ export function NoteModal({
         <div className="flex flex-wrap items-center gap-1.5">
           {stackIds.map((sid, i) => {
             const s = stacks.find((x) => x.id === sid)
-            if (!s) return null
+            if (!s) {return null}
             return (
               <span key={sid} className="inline-flex items-center gap-1 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs">
                 <span className="size-2 rounded-full" style={{ background: darken(s.color, 0.25) }} />
@@ -155,7 +156,7 @@ export function NoteModal({
               if (e.key === "Enter") {
                 e.preventDefault()
                 const pick = matches[0]
-                if (query.trim().length > 0) void addStackByName(pick?.name ?? query)
+                if (query.trim().length > 0) {void addStackByName(pick?.name ?? query)}
               }
             }}
             placeholder="add stack…"
@@ -205,7 +206,7 @@ export function NoteModal({
                 if (e.key === "Tab") {
                   e.preventDefault()
                   const el = bodyRef.current
-                  if (!el) return
+                  if (!el) {return}
                   const start = el.selectionStart
                   const end = el.selectionEnd
                   const before = body.slice(0, start)
@@ -230,7 +231,7 @@ export function NoteModal({
                 setBusy(true)
                 const ok = await onArchive(!note.archived)
                 setBusy(false)
-                if (ok) onClose()
+                if (ok) {onClose()}
               }}
               className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)]"
             >

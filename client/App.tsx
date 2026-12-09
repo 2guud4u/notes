@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState, type ReactElement } from "react"
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactElement } from 'react';
 import type { BoardState, Idea, IdeaStatus, IdeasState, Note, Stack } from "../shared/wire.ts"
 import { ApiError, api } from "./services/api.ts"
-import { NoteModal, type NoteDraft } from "./components/NoteModal.tsx"
-import { IdeaModal, type IdeaDraft } from "./components/IdeaModal.tsx"
+import { NoteModal } from './components/NoteModal.tsx';
+import type { NoteDraft } from './components/NoteModal.tsx';
+import { IdeaModal } from './components/IdeaModal.tsx';
+import type { IdeaDraft } from './components/IdeaModal.tsx';
 import { StickyCard } from "./components/StickyCard.tsx"
 import { StackChips } from "./components/StackChips.tsx"
 import { useTheme } from "./hooks/useTheme.ts"
@@ -20,7 +23,7 @@ const STATUS_STYLE: Record<IdeaStatus, string> = {
 export function App(): ReactElement {
   const [board, setBoard] = useState<BoardState | null>(null)
   const [tab, setTab] = useState<Tab>("board")
-  const [selected, setSelected] = useState<number[]>([])
+  const [selected, setSelected] = useState<Array<number>>([])
   const [query, setQuery] = useState("")
   const [editing, setEditing] = useState<Note | "new" | null>(null)
   const { dark, toggle } = useTheme()
@@ -28,7 +31,7 @@ export function App(): ReactElement {
 
   const reload = () => api.board().then(
     (b) => { setBoard(b); setLoadError(null) },
-    (e: unknown) => setLoadError(e instanceof ApiError ? e.code : String(e)),
+    (error: unknown) => setLoadError(error instanceof ApiError ? error.code : String(error)),
   )
   useEffect(() => { void reload() }, [])
 
@@ -37,23 +40,23 @@ export function App(): ReactElement {
 
   /** Tab + chips (AND) + search, over the global order; relative order survives filtering. */
   const visible = useMemo(() => {
-    if (!board) return []
+    if (!board) {return []}
     const q = query.trim().toLowerCase()
     return board.notes.filter((n) => {
-      if ((tab === "archive") !== n.archived) return false
-      if (selected.length > 0 && !selected.every((sid) => n.stack_ids.includes(sid))) return false
-      if (q.length > 0 && !(n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))) return false
+      if ((tab === "archive") !== n.archived) {return false}
+      if (selected.length > 0 && !selected.every((sid) => n.stack_ids.includes(sid))) {return false}
+      if (q.length > 0 && !(n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))) {return false}
       return true
     })
   }, [board, tab, selected, query])
 
   /** Chips list only Stacks with ≥1 Note on the current tab; search and chip selection don't affect chip visibility (it would flicker per keystroke). */
   const chipStacks = useMemo(() => {
-    if (!board) return []
+    if (!board) {return []}
     const present = new Set<number>()
     for (const n of board.notes) {
-      if ((tab === "archive") !== n.archived) continue
-      for (const sid of n.stack_ids) present.add(sid)
+      if ((tab === "archive") !== n.archived) {continue}
+      for (const sid of n.stack_ids) {present.add(sid)}
     }
     return board.stacks.filter((s) => present.has(s.id))
   }, [board, tab])
@@ -69,11 +72,11 @@ export function App(): ReactElement {
 
   /** Drag reorder happens in the full global order; filtered views keep relative order. */
   async function reorder(dragId: number, overId: number) {
-    if (!board || dragId === overId) return
+    if (!board || dragId === overId) {return}
     const ids = board.notes.map((n) => n.id)
     const from = ids.indexOf(dragId)
     const to = ids.indexOf(overId)
-    if (from < 0 || to < 0) return
+    if (from < 0 || to < 0) {return}
     ids.splice(from, 1)
     ids.splice(to, 0, dragId)
     setBoard({ ...board, notes: ids.map((id) => byId.get(id)!).filter(Boolean) })
@@ -86,8 +89,8 @@ export function App(): ReactElement {
 
   async function saveNote(draft: NoteDraft, note: Note | null): Promise<boolean> {
     try {
-      if (note) await api.updateNote(note.id, draft)
-      else await api.createNote(draft)
+      if (note) {await api.updateNote(note.id, draft)}
+      else {await api.createNote(draft)}
       await reload()
       return true
     } catch {
@@ -97,8 +100,8 @@ export function App(): ReactElement {
 
   async function setArchived(note: Note, archived: boolean): Promise<boolean> {
     try {
-      if (archived) await api.archive(note.id)
-      else await api.unarchive(note.id)
+      if (archived) {await api.archive(note.id)}
+      else {await api.unarchive(note.id)}
       await reload()
       return true
     } catch {
@@ -125,26 +128,26 @@ export function App(): ReactElement {
 
   const reloadIdeas = () => api.ideas().then(
     (s) => { setIdeas(s) },
-    (e: unknown) => setLoadError(e instanceof ApiError ? e.code : String(e)),
+    (error: unknown) => setLoadError(error instanceof ApiError ? error.code : String(error)),
   )
-  useEffect(() => { if (tab === "ideas") void reloadIdeas() }, [tab])
+  useEffect(() => { if (tab === "ideas") {void reloadIdeas()} }, [tab])
 
   const visibleIdeas = useMemo(() => {
-    if (!ideas) return []
+    if (!ideas) {return []}
     const q = query.trim().toLowerCase()
     return ideas.ideas.filter((i) => {
-      if (i.status === "killed" && !showKilled) return false
-      if (statusFilter !== "all" && i.status !== statusFilter) return false
-      if (tagFilter && !i.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) return false
-      if (q.length > 0 && !(i.title.toLowerCase().includes(q) || i.body.toLowerCase().includes(q))) return false
+      if (i.status === "killed" && !showKilled) {return false}
+      if (statusFilter !== "all" && i.status !== statusFilter) {return false}
+      if (tagFilter && !i.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {return false}
+      if (q.length > 0 && !(i.title.toLowerCase().includes(q) || i.body.toLowerCase().includes(q))) {return false}
       return true
     })
   }, [ideas, statusFilter, tagFilter, showKilled, query])
 
   async function saveIdea(draft: IdeaDraft, idea: Idea | null): Promise<boolean> {
     try {
-      if (idea) await api.updateIdea(idea.id, draft)
-      else await api.createIdea(draft)
+      if (idea) {await api.updateIdea(idea.id, draft)}
+      else {await api.createIdea(draft)}
       await reloadIdeas()
       return true
     } catch {
@@ -175,8 +178,8 @@ export function App(): ReactElement {
 
   async function setIdeaArchived(idea: Idea, archived: boolean): Promise<boolean> {
     try {
-      if (archived) await api.archiveIdea(idea.id)
-      else await api.unarchiveIdea(idea.id)
+      if (archived) {await api.archiveIdea(idea.id)}
+      else {await api.unarchiveIdea(idea.id)}
       await reloadIdeas()
       return true
     } catch {

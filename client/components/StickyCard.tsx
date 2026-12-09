@@ -14,7 +14,7 @@ export function StickyCard({
   onDropOn,
 }: {
   note: Note
-  stacks: Stack[]
+  stacks: Array<Stack>
   faded: boolean
   draggable: boolean
   onOpen: () => void
@@ -29,7 +29,7 @@ export function StickyCard({
       onDrop={(e) => {
         e.preventDefault()
         const dragId = Number(e.dataTransfer.getData("text/note-id"))
-        if (Number.isInteger(dragId)) onDropOn(dragId)
+        if (Number.isInteger(dragId)) {onDropOn(dragId)}
       }}
       onClick={onOpen}
       style={{ "--paper": primary?.color ?? UNSTACKED_HEX, opacity: faded ? 0.55 : 1 } as CSSProperties}

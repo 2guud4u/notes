@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactElement } from "react"
+import { useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
 
 /** Dark by default — the user picked the dark board. */
 export function useTheme(): { dark: boolean; toggle: () => void } {

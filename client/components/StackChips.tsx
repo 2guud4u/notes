@@ -9,12 +9,12 @@ export function StackChips({
   onToggle,
   onClear,
 }: {
-  stacks: Stack[]
-  selected: number[]
+  stacks: Array<Stack>
+  selected: Array<number>
   onToggle: (id: number) => void
   onClear: () => void
 }): ReactElement | null {
-  if (stacks.length === 0) return null
+  if (stacks.length === 0) {return null}
   return (
     <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-4 pb-3">
       {stacks.map((s) => {

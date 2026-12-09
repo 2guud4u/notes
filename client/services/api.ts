@@ -26,15 +26,15 @@ export class ApiError extends Error {
 
 export const api = {
   board: () => request<BoardState>("/board"),
-  createNote: (input: { title: string; body: string; stack_ids: number[] }) =>
+  createNote: (input: { title: string; body: string; stack_ids: Array<number> }) =>
     request<Note>("/notes", { method: "POST", body: JSON.stringify(input) }),
   updateNote: (
     id: number,
-    input: { title?: string; body?: string; stack_ids?: number[] },
+    input: { title?: string; body?: string; stack_ids?: Array<number> },
   ) => request<Note>(`/notes/${id}`, { method: "PUT", body: JSON.stringify(input) }),
   archive: (id: number) => request<Note>(`/notes/${id}/archive`, { method: "POST" }),
   unarchive: (id: number) => request<Note>(`/notes/${id}/unarchive`, { method: "POST" }),
-  reorder: (orderedIds: number[]) =>
+  reorder: (orderedIds: Array<number>) =>
     request<{ ok: true }>("/notes/order", { method: "POST", body: JSON.stringify({ ordered_ids: orderedIds }) }),
   createStack: (name: string) =>
     request<Stack>("/stacks", { method: "POST", body: JSON.stringify({ name }) }),
@@ -47,7 +47,7 @@ export const api = {
     problem?: string
     audience?: string
     solution?: string
-    tags?: string[]
+    tags?: Array<string>
     status?: string
   }) => request<Idea>("/ideas", { method: "POST", body: JSON.stringify(input) }),
   updateIdea: (
@@ -58,7 +58,7 @@ export const api = {
       problem?: string
       audience?: string
       solution?: string
-      tags?: string[]
+      tags?: Array<string>
       status?: string
     },
   ) => request<Idea>(`/ideas/${id}`, { method: "PUT", body: JSON.stringify(input) }),
@@ -67,7 +67,7 @@ export const api = {
   graduateIdea: (id: number) => request<{ ok: true }>(`/ideas/${id}/graduate`, { method: "POST" }),
   archiveIdea: (id: number) => request<Idea>(`/ideas/${id}/archive`, { method: "POST" }),
   unarchiveIdea: (id: number) => request<Idea>(`/ideas/${id}/unarchive`, { method: "POST" }),
-  ideaArtifacts: (id: number) => request<{ artifacts: Artifact[] }>(`/ideas/${id}/artifacts`),
+  ideaArtifacts: (id: number) => request<{ artifacts: Array<Artifact> }>(`/ideas/${id}/artifacts`),
   createTextArtifact: (
     id: number,
     input: { title?: string; body: string; source?: string },
@@ -75,10 +75,10 @@ export const api = {
   uploadArtifact: (id: number, file: File, title?: string) => {
     const form = new FormData()
     form.set("file", file)
-    if (title) form.set("title", title)
+    if (title) {form.set("title", title)}
     return fetch(`/api/ideas/${id}/artifacts`, { method: "POST", body: form }).then(async (res) => {
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `http_${res.status}`, res.status)
+      if (!res.ok) {throw new ApiError(typeof data?.error === "string" ? data.error : `http_${res.status}`, res.status)}
       return data as Artifact
     })
   },

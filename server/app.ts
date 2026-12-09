@@ -41,11 +41,11 @@ export function noteWithStacks(db: Database, id: number): Note | undefined {
      FROM notes WHERE id = ?`,
   )
   const row = getNote.get(id) as NoteRow | undefined
-  if (!row) return undefined
+  if (!row) {return undefined}
   const getStacks = db.prepare(
     `SELECT stack_id FROM note_stacks WHERE note_id = ? ORDER BY position`,
   )
-  const rows = getStacks.all(id) as StackIdRow[]
+  const rows = getStacks.all(id) as Array<StackIdRow>
   const stack_ids = rows.map((r) => r.stack_id)
   return { ...row, archived: row.archived === 1, stack_ids }
 }
@@ -60,11 +60,11 @@ export function createApp(db: Database): Hono {
       .prepare(
         `SELECT id FROM notes WHERE kind IS NULL ORDER BY "order" ASC, id ASC`,
       )
-      .all() as IdRow[]
+      .all() as Array<IdRow>
     const notes = rows.map((r) => noteWithStacks(db, r.id)).filter((n): n is Note => !!n)
     const stacks = db
       .prepare(`SELECT id, name, color FROM stacks ORDER BY name COLLATE NOCASE`)
-      .all() as Stack[]
+      .all() as Array<Stack>
     const body: BoardState = { notes, stacks }
     return c.json(body)
   })
@@ -82,7 +82,7 @@ export function createApp(db: Database): Hono {
     } catch {
       return err(c, 400, "bad_path")
     }
-    if (p.startsWith("/api/")) return err(c, 404, "not_found")
+    if (p.startsWith("/api/")) {return err(c, 404, "not_found")}
     // Containment check via path.relative — prefix string compares are unsafe.
     const requested = path.resolve(clientRoot, "." + (p === "/" ? "/index.html" : p))
     const rel = path.relative(clientRoot, requested)
@@ -90,7 +90,7 @@ export function createApp(db: Database): Hono {
       rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel) &&
       fs.existsSync(requested) && fs.statSync(requested).isFile()
     const file = isFile ? requested : path.join(clientRoot, "index.html")
-    if (!fs.existsSync(file)) return c.text("client not built — run npm run build", 503)
+    if (!fs.existsSync(file)) {return c.text("client not built — run npm run build", 503)}
     return c.body(fs.readFileSync(file), 200, { "Content-Type": contentType(file) })
   })
 
