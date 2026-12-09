@@ -17,7 +17,7 @@ const base = `http://127.0.0.1:${server.address().port}`
 
 let failures = 0
 function check(label, cond) {
-  if (cond) console.log(`ok   ${label}`)
+  if (cond) {console.log(`ok   ${label}`)}
   else {
     failures += 1
     console.error(`FAIL ${label}`)

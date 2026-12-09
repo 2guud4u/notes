@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactElement } from "react"
+import { useEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import type { Artifact, Idea, IdeaStatus } from "../../shared/wire.ts"
 import { IDEA_STATUSES } from "../../shared/wire.ts"
 import { api } from "../services/api.ts"
-import { renderMarkdown } from "../utils/markdown.ts"
 
 export type IdeaDraft = {
   title: string
@@ -10,7 +10,7 @@ export type IdeaDraft = {
   problem: string
   audience: string
   solution: string
-  tags: string[]
+  tags: Array<string>
 }
 
 const STATUS_LABEL: Record<IdeaStatus, string> = {
@@ -19,6 +19,10 @@ const STATUS_LABEL: Record<IdeaStatus, string> = {
   validated: "Validated",
   killed: "Killed",
   graduated: "Graduated",
+}
+
+function isIdeaStatus(v: unknown): v is IdeaStatus {
+  return typeof v === "string" && IDEA_STATUSES.some((s) => s === v)
 }
 
 /** Ideas tab modal: structured capture, Markdown body, tags, status, artifacts (text editor + text-file upload), graduate/archive. */
@@ -33,7 +37,7 @@ export function IdeaModal({
   onChanged,
 }: {
   idea: Idea | null
-  allTags: string[]
+  allTags: Array<string>
   onClose: () => void
   onSave: (draft: IdeaDraft) => Promise<boolean>
   onStatus: (status: IdeaStatus, killReason?: string) => Promise<boolean>
@@ -46,11 +50,11 @@ export function IdeaModal({
   const [problem, setProblem] = useState(idea?.problem ?? "")
   const [audience, setAudience] = useState(idea?.audience ?? "")
   const [solution, setSolution] = useState(idea?.solution ?? "")
-  const [tags, setTags] = useState<string[]>(idea?.tags ?? [])
+  const [tags, setTags] = useState<Array<string>>(idea?.tags ?? [])
   const [tagQuery, setTagQuery] = useState("")
   const [status, setStatus] = useState<IdeaStatus>(idea?.status ?? "captured")
   const [killPrompt, setKillPrompt] = useState<string | null>(null)
-  const [artifacts, setArtifacts] = useState<Artifact[] | null>(null)
+  const [artifacts, setArtifacts] = useState<Array<Artifact> | null>(null)
   const [editingArtifact, setEditingArtifact] = useState<Artifact | "new" | null>(null)
   const [artifactTitle, setArtifactTitle] = useState("")
   const [artifactBody, setArtifactBody] = useState("")
@@ -63,7 +67,7 @@ export function IdeaModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !editingArtifact) onClose()
+      if (e.key === "Escape" && !editingArtifact) {onClose()}
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -71,7 +75,7 @@ export function IdeaModal({
 
   // Artifacts load only for existing ideas (a new idea has none yet).
   useEffect(() => {
-    if (!idea) return
+    if (!idea) {return}
     let alive = true
     void api.ideaArtifacts(idea.id).then(
       (r) => alive && setArtifacts(r.artifacts),
@@ -90,7 +94,7 @@ export function IdeaModal({
 
   function addTag(name: string) {
     const t = name.trim()
-    if (!t || tags.some((x) => x.toLowerCase() === t.toLowerCase())) return
+    if (!t || tags.some((x) => x.toLowerCase() === t.toLowerCase())) {return}
     setTags((cur) => [...cur, t])
     setTagQuery("")
   }
@@ -99,7 +103,7 @@ export function IdeaModal({
     setBusy(true)
     const ok = await onSave({ title, body, problem, audience, solution, tags })
     setBusy(false)
-    if (ok) onClose()
+    if (ok) {onClose()}
   }
 
   async function changeStatus(next: IdeaStatus) {
@@ -109,12 +113,12 @@ export function IdeaModal({
       return
     }
     setStatus(next)
-    if (idea && (await onStatus(next))) onChanged()
+    if (idea && (await onStatus(next))) {onChanged()}
   }
 
   async function confirmKill() {
     const reason = (killPrompt ?? "").trim()
-    if (!idea || reason.length === 0) return
+    if (!idea || reason.length === 0) {return}
     setBusy(true)
     const ok = await onStatus("killed", reason)
     setBusy(false)
@@ -126,7 +130,7 @@ export function IdeaModal({
   }
 
   async function saveArtifact() {
-    if (!idea || artifactBody.trim().length === 0) return
+    if (!idea || artifactBody.trim().length === 0) {return}
     setBusy(true)
     const ok = await api
       .createTextArtifact(idea.id, { title: artifactTitle, body: artifactBody })
@@ -143,8 +147,8 @@ export function IdeaModal({
   }
 
   async function uploadTextFile(file: File) {
-    if (!idea) return
-    if (!file.type.startsWith("text/") && !/\.(md|markdown|txt)$/i.test(file.name)) return
+    if (!idea) {return}
+    if (!file.type.startsWith("text/") && !/\.(md|markdown|txt)$/i.test(file.name)) {return}
     setBusy(true)
     const ok = await api.uploadArtifact(idea.id, file).then(() => true, () => false)
     setBusy(false)
@@ -171,7 +175,10 @@ export function IdeaModal({
           />
           <select
             value={status}
-            onChange={(e) => void changeStatus(e.target.value as IdeaStatus)}
+            onChange={(e) => {
+              const next = e.target.value
+              if (isIdeaStatus(next)) {void changeStatus(next)}
+            }}
             className="rounded-full border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
             title="Pipeline status"
           >
@@ -181,7 +188,7 @@ export function IdeaModal({
               </option>
             ))}
           </select>
-          <button onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
+          <button type="button" onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
             ✕
           </button>
         </div>
@@ -200,14 +207,14 @@ export function IdeaModal({
               className="resize-none rounded-lg border border-red-900/50 bg-[var(--background)] p-2 text-sm text-[var(--foreground)] outline-none focus:border-red-500"
             />
             <div className="flex gap-2">
-              <button
+              <button type="button"
                 onClick={() => void confirmKill()}
                 disabled={busy || killPrompt.trim().length === 0}
                 className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
               >
                 Kill idea
               </button>
-              <button
+              <button type="button"
                 onClick={() => setKillPrompt(null)}
                 className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)]"
               >
@@ -242,7 +249,7 @@ export function IdeaModal({
           {tags.map((t) => (
             <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs">
               {t}
-              <button onClick={() => setTags((cur) => cur.filter((x) => x !== t))} title="Remove tag">
+              <button type="button" onClick={() => setTags((cur) => cur.filter((x) => x !== t))} title="Remove tag">
                 ×
               </button>
             </span>
@@ -263,7 +270,7 @@ export function IdeaModal({
         {tagMatches.length > 0 && (
           <div className="-mt-1 flex flex-wrap gap-1.5 text-xs">
             {tagMatches.slice(0, 6).map((t) => (
-              <button
+              <button type="button"
                 key={t}
                 onClick={() => addTag(t)}
                 className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -290,7 +297,7 @@ export function IdeaModal({
                 {artifacts ? `${artifacts.length} attached` : "loading…"}
               </span>
               <div className="ml-auto flex gap-1.5">
-                <button
+                <button type="button"
                   onClick={() => {
                     setEditingArtifact("new")
                     setArtifactTitle("")
@@ -308,7 +315,7 @@ export function IdeaModal({
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0]
-                      if (f) void uploadTextFile(f)
+                      if (f) {void uploadTextFile(f)}
                       e.target.value = ""
                     }}
                   />
@@ -332,14 +339,14 @@ export function IdeaModal({
                   className="resize-none rounded border border-[var(--border)] bg-[var(--surface)] p-2 font-mono text-sm outline-none"
                 />
                 <div className="flex gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => void saveArtifact()}
                     disabled={busy || artifactBody.trim().length === 0}
                     className="rounded-full bg-[var(--foreground)] px-3 py-1 text-xs font-semibold text-[var(--background)] disabled:opacity-50"
                   >
                     Save artifact
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => setEditingArtifact(null)}
                     className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)]"
                   >
@@ -365,12 +372,14 @@ export function IdeaModal({
                   {a.kind === "file" ? `${(a.size / 1024).toFixed(0)} KB · ` : ""}
                   {new Date(a.created_at).toLocaleDateString()}
                 </span>
-                <button
-                  onClick={async () => {
-                    await api.deleteArtifact(idea.id, a.id)
-                    onChanged()
-                    const r = await api.ideaArtifacts(idea.id)
-                    setArtifacts(r.artifacts)
+                <button type="button"
+                  onClick={() => {
+                    void (async () => {
+                      await api.deleteArtifact(idea.id, a.id)
+                      onChanged()
+                      const r = await api.ideaArtifacts(idea.id)
+                      setArtifacts(r.artifacts)
+                    })()
                   }}
                   className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
                   title="Delete artifact"
@@ -390,12 +399,14 @@ export function IdeaModal({
         <div className="flex items-center gap-2">
           {idea && (
             <>
-              <button
-                onClick={async () => {
-                  setBusy(true)
-                  const ok = await onGraduate()
-                  setBusy(false)
-                  if (ok) onClose()
+              <button type="button"
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true)
+                    const ok = await onGraduate()
+                    setBusy(false)
+                    if (ok) {onClose()}
+                  })()
                 }}
                 disabled={busy || status === "graduated"}
                 className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm hover:text-[var(--foreground)] disabled:opacity-50"
@@ -403,12 +414,14 @@ export function IdeaModal({
               >
                 Graduate → Board
               </button>
-              <button
-                onClick={async () => {
-                  setBusy(true)
-                  const ok = await onArchive(!idea.archived)
-                  setBusy(false)
-                  if (ok) onClose()
+              <button type="button"
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true)
+                    const ok = await onArchive(!idea.archived)
+                    setBusy(false)
+                    if (ok) {onClose()}
+                  })()
                 }}
                 className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)]"
               >
@@ -416,7 +429,7 @@ export function IdeaModal({
               </button>
             </>
           )}
-          <button
+          <button type="button"
             onClick={() => void save()}
             disabled={busy}
             className="ml-auto rounded-full bg-[var(--foreground)] px-4 py-1.5 text-sm font-semibold text-[var(--background)] disabled:opacity-50"

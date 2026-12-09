@@ -9,7 +9,7 @@ export type Note = {
   created_at: string
   updated_at: string
   /** Stack ids in join order; index 0 is the Primary Stack (color source). */
-  stack_ids: number[]
+  stack_ids: Array<number>
 }
 
 export type Stack = {
@@ -19,8 +19,8 @@ export type Stack = {
 }
 
 export type BoardState = {
-  notes: Note[]
-  stacks: Stack[]
+  notes: Array<Note>
+  stacks: Array<Stack>
 }
 
 /** Pipeline status of an Idea (ADR-0003). */
@@ -36,7 +36,7 @@ export type Idea = Note & {
   solution: string
   /** Why the idea was killed; shown as a red pill on the card. Empty unless status='killed'. */
   kill_reason: string
-  tags: string[]
+  tags: Array<string>
   artifact_count: number
 }
 
@@ -56,8 +56,8 @@ export type Artifact = {
 }
 
 export type IdeasState = {
-  ideas: Idea[]
-  tags: string[]
+  ideas: Array<Idea>
+  tags: Array<string>
 }
 
 /** Sticky palette; server assigns round-robin at Stack creation, stored in stacks.color. */
@@ -79,7 +79,7 @@ export function hexAt(index: number): string {
 
 /** Darken a hex color by `amount` (0..1) toward black — the ribbon tone. */
 export function darken(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16)
+  const n = Number.parseInt(hex.slice(1), 16)
   const mix = (v: number) => Math.round(v * (1 - amount))
   const r = mix((n >> 16) & 0xff)
   const g = mix((n >> 8) & 0xff)

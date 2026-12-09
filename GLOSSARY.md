@@ -23,7 +23,7 @@ The main view: all active Notes in one masonry (column-flow) layout in a single 
 The restorable resting place for Notes the user is finished with. An Archived Note leaves the Board, can be viewed and unarchived back into its Stacks. Notes are never hard-deleted; Archiving is the only removal.
 
 ### Ticket
-An Idea that has been Graduated, or an active Note assigned to an LLM/omp as work. Seen from the agent's side of the glass: the Board is where Tickets live, and only the user archives them when done. Agents read the Board; agents write Artifacts onto Ideas, never Notes.
+An Idea that has been Graduated, or an active Note assigned to an LLM/omp as work. Seen from the agent's side of the glass: the Board is where Tickets live. Agents read the Board and may now write back over the REST API — creating/editing Notes, managing Stacks, driving the Idea lifecycle, and attaching Artifacts — under a tiered-risk rule: low-risk writes (creates, additive edits, reorder, rename) apply freely; destructive ones (archive, body overwrite, stack delete, kill, artifact delete, graduate) require the user's approval first. The API has no undo, so the user remains the owner of the board's direction.
 
 ### Idea
 A captured concept with a lifecycle, stored in its own Ideas tab and never shown on the Board. An Idea carries a pipeline status (captured → researching → validated → killed → graduated), structured capture fields, tags, and an append-only list of Artifacts.
