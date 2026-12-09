@@ -9,7 +9,6 @@ export default defineConfig({
     // evaluation commit afterward.
     '@nkzw/no-instanceof': 'off',
     'eslint/no-console': 'off', // server entry + test/smoke.mjs log; see per-rule commit
-    'eslint/no-unused-vars': 'off',
     'import/consistent-type-specifier-style': 'off',
     'quality/no-known-value-widening': 'off',
     'quality/no-unsafe-dictionary-type': 'off',

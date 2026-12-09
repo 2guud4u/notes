@@ -7,7 +7,6 @@ import { err } from "../app.ts"
 
 /** 10 MB cap on artifact files (ADR-0003). */
 const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024
-const TEXT_MIME = /^text\//
 
 type NoteRow = {
   id: number
