@@ -181,7 +181,7 @@ export function IdeaModal({
               </option>
             ))}
           </select>
-          <button onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
+          <button type="button" onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
             ✕
           </button>
         </div>
@@ -200,14 +200,14 @@ export function IdeaModal({
               className="resize-none rounded-lg border border-red-900/50 bg-[var(--background)] p-2 text-sm text-[var(--foreground)] outline-none focus:border-red-500"
             />
             <div className="flex gap-2">
-              <button
+              <button type="button"
                 onClick={() => void confirmKill()}
                 disabled={busy || killPrompt.trim().length === 0}
                 className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
               >
                 Kill idea
               </button>
-              <button
+              <button type="button"
                 onClick={() => setKillPrompt(null)}
                 className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)]"
               >
@@ -242,7 +242,7 @@ export function IdeaModal({
           {tags.map((t) => (
             <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs">
               {t}
-              <button onClick={() => setTags((cur) => cur.filter((x) => x !== t))} title="Remove tag">
+              <button type="button" onClick={() => setTags((cur) => cur.filter((x) => x !== t))} title="Remove tag">
                 ×
               </button>
             </span>
@@ -263,7 +263,7 @@ export function IdeaModal({
         {tagMatches.length > 0 && (
           <div className="-mt-1 flex flex-wrap gap-1.5 text-xs">
             {tagMatches.slice(0, 6).map((t) => (
-              <button
+              <button type="button"
                 key={t}
                 onClick={() => addTag(t)}
                 className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -290,7 +290,7 @@ export function IdeaModal({
                 {artifacts ? `${artifacts.length} attached` : "loading…"}
               </span>
               <div className="ml-auto flex gap-1.5">
-                <button
+                <button type="button"
                   onClick={() => {
                     setEditingArtifact("new")
                     setArtifactTitle("")
@@ -332,14 +332,14 @@ export function IdeaModal({
                   className="resize-none rounded border border-[var(--border)] bg-[var(--surface)] p-2 font-mono text-sm outline-none"
                 />
                 <div className="flex gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => void saveArtifact()}
                     disabled={busy || artifactBody.trim().length === 0}
                     className="rounded-full bg-[var(--foreground)] px-3 py-1 text-xs font-semibold text-[var(--background)] disabled:opacity-50"
                   >
                     Save artifact
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => setEditingArtifact(null)}
                     className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)]"
                   >
@@ -365,7 +365,7 @@ export function IdeaModal({
                   {a.kind === "file" ? `${(a.size / 1024).toFixed(0)} KB · ` : ""}
                   {new Date(a.created_at).toLocaleDateString()}
                 </span>
-                <button
+                <button type="button"
                   onClick={async () => {
                     await api.deleteArtifact(idea.id, a.id)
                     onChanged()
@@ -390,7 +390,7 @@ export function IdeaModal({
         <div className="flex items-center gap-2">
           {idea && (
             <>
-              <button
+              <button type="button"
                 onClick={async () => {
                   setBusy(true)
                   const ok = await onGraduate()
@@ -403,7 +403,7 @@ export function IdeaModal({
               >
                 Graduate → Board
               </button>
-              <button
+              <button type="button"
                 onClick={async () => {
                   setBusy(true)
                   const ok = await onArchive(!idea.archived)
@@ -416,7 +416,7 @@ export function IdeaModal({
               </button>
             </>
           )}
-          <button
+          <button type="button"
             onClick={() => void save()}
             disabled={busy}
             className="ml-auto rounded-full bg-[var(--foreground)] px-4 py-1.5 text-sm font-semibold text-[var(--background)] disabled:opacity-50"

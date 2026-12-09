@@ -127,7 +127,7 @@ export function NoteModal({
             placeholder="Untitled"
             className="flex-1 bg-transparent text-lg font-bold outline-none placeholder:text-[var(--muted)]"
           />
-          <button onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
+          <button type="button" onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
             ✕
           </button>
         </div>
@@ -139,11 +139,11 @@ export function NoteModal({
             return (
               <span key={sid} className="inline-flex items-center gap-1 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs">
                 <span className="size-2 rounded-full" style={{ background: darken(s.color, 0.25) }} />
-                <button onClick={() => chipClick(sid)} title="Make Primary Stack (color)">
+                <button type="button" onClick={() => chipClick(sid)} title="Make Primary Stack (color)">
                   {s.name}
                   {i === 0 && <span className="ml-1 opacity-60">•primary</span>}
                 </button>
-                <button onClick={() => setStackIds((cur) => cur.filter((x) => x !== sid))} title="Remove">
+                <button type="button" onClick={() => setStackIds((cur) => cur.filter((x) => x !== sid))} title="Remove">
                   ×
                 </button>
               </span>
@@ -166,7 +166,7 @@ export function NoteModal({
         {matches.length > 0 && (
           <div className="-mt-1 flex flex-wrap gap-1.5 text-xs">
             {matches.slice(0, 6).map((s) => (
-              <button
+              <button type="button"
                 key={s.id}
                 onClick={() => void addStackByName(s.name)}
                 className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -179,13 +179,13 @@ export function NoteModal({
 
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="mb-1 flex gap-1 text-xs text-[var(--muted)]">
-            <button
+            <button type="button"
               onClick={() => setPreview(false)}
               className={`rounded px-2 py-0.5 ${!preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
             >
               Write
             </button>
-            <button
+            <button type="button"
               onClick={() => setPreview(true)}
               className={`rounded px-2 py-0.5 ${preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
             >
@@ -226,7 +226,7 @@ export function NoteModal({
 
         <div className="flex items-center gap-2">
           {onArchive && note && (
-            <button
+            <button type="button"
               onClick={async () => {
                 setBusy(true)
                 const ok = await onArchive(!note.archived)
@@ -238,7 +238,7 @@ export function NoteModal({
               {note.archived ? "Unarchive" : "Archive"}
             </button>
           )}
-          <button
+          <button type="button"
             onClick={() => void save()}
             disabled={busy}
             className="ml-auto rounded-full bg-[var(--foreground)] px-4 py-1.5 text-sm font-semibold text-[var(--background)] disabled:opacity-50"

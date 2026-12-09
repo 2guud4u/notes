@@ -192,7 +192,7 @@ export function App(): ReactElement {
           <h1 className="text-lg font-bold tracking-tight">Notes</h1>
           <nav className="flex gap-1 text-sm">
             {(["board", "ideas", "archive"] as const).map((t) => (
-              <button
+              <button type="button"
                 key={t}
                 onClick={() => setTab(t)}
                 className={`rounded-full border px-3 py-1 text-[13px] capitalize ${tab === t ? "border-[var(--foreground)] bg-[var(--foreground)] font-semibold text-[var(--background)]" : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}
@@ -211,7 +211,7 @@ export function App(): ReactElement {
         {tab === "ideas" ? (
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-4 pb-3">
             {(["all", "captured", "researching", "validated", "graduated"] as const).map((s) => (
-              <button
+              <button type="button"
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`rounded-full border px-2.5 py-0.5 text-xs capitalize ${
@@ -224,7 +224,7 @@ export function App(): ReactElement {
               </button>
             ))}
             {(ideas?.tags ?? []).map((t) => (
-              <button
+              <button type="button"
                 key={t}
                 onClick={() => setTagFilter((cur) => (cur?.toLowerCase() === t.toLowerCase() ? null : t))}
                 className={`rounded-full border px-2.5 py-0.5 text-xs ${
@@ -236,7 +236,7 @@ export function App(): ReactElement {
                 #{t}
               </button>
             ))}
-            <button
+            <button type="button"
               onClick={() => setShowKilled((v) => !v)}
               className={`rounded-full border px-2.5 py-0.5 text-xs ${
                 showKilled
@@ -260,7 +260,7 @@ export function App(): ReactElement {
       </header>
 
       <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex flex-col gap-3">
-        <button
+        <button type="button"
           onClick={toggle}
           aria-label="Dark mode"
           aria-pressed={dark}
@@ -269,7 +269,7 @@ export function App(): ReactElement {
         >
           {dark ? "☀" : "☾"}
         </button>
-        <button
+        <button type="button"
           onClick={() => (tab === "ideas" ? setEditingIdea("new") : setEditing("new"))}
           aria-label={tab === "ideas" ? "Add idea" : "Add note"}
           className="grid size-12 place-items-center rounded-full bg-[var(--foreground)] text-xl font-semibold text-[var(--background)] shadow-md"
@@ -294,7 +294,7 @@ export function App(): ReactElement {
             <div className="gap-[14px] columns-[190px]">
               {visibleIdeas.map((idea) => (
                 <div key={idea.id} className="mb-[14px] break-inside-avoid">
-                  <button
+                  <button type="button"
                     onClick={() => setEditingIdea(idea)}
                     className="paper sticky-card w-full cursor-pointer py-3 pl-[18px] pr-[13px] text-left"
                   >

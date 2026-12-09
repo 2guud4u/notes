@@ -20,7 +20,7 @@ export function StackChips({
       {stacks.map((s) => {
         const active = selected.includes(s.id)
         return (
-          <button
+          <button type="button"
             key={s.id}
             onClick={() => onToggle(s.id)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
@@ -35,7 +35,7 @@ export function StackChips({
         )
       })}
       {selected.length > 0 && (
-        <button onClick={onClear} className="text-xs text-[var(--muted)] underline decoration-dotted">
+        <button type="button" onClick={onClear} className="text-xs text-[var(--muted)] underline decoration-dotted">
           clear
         </button>
       )}

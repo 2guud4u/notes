@@ -10,7 +10,7 @@ export default defineConfig({
     '@nkzw/no-instanceof': 'off',
 
 
-    'react/button-has-type': 'off',
+
 
     'typescript/array-type': 'off',
     'typescript/no-misused-promises': 'off',
