@@ -7,12 +7,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...init,
   })
-  const data = await res.json().catch(() => null)
+  const data: unknown = await res.json().catch(() => null)
   if (!res.ok) {
-    const code = typeof data?.error === "string" ? data.error : `http_${res.status}`
+    const code = errorFrom(data) ?? `http_${res.status}`
     throw new ApiError(code, res.status)
   }
   return data as T
+}
+
+/** Narrows an untrusted JSON body to its snake_case error code, if present. */
+function errorFrom(data: unknown): string | undefined {
+  if (typeof data === "object" && data !== null && "error" in data && typeof data.error === "string") {
+    return data.error
+  }
+  return undefined
 }
 
 export class ApiError extends Error {
@@ -77,8 +85,10 @@ export const api = {
     form.set("file", file)
     if (title) {form.set("title", title)}
     return fetch(`/api/ideas/${id}/artifacts`, { method: "POST", body: form }).then(async (res) => {
-      const data = await res.json().catch(() => null)
-      if (!res.ok) {throw new ApiError(typeof data?.error === "string" ? data.error : `http_${res.status}`, res.status)}
+      const data: unknown = await res.json().catch(() => null)
+      if (!res.ok) {
+        throw new ApiError(errorFrom(data) ?? `http_${res.status}`, res.status)
+      }
       return data as Artifact
     })
   },
