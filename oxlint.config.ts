@@ -7,7 +7,7 @@ export default defineConfig({
   rules: {
     // Temporarily disabled for the migration baseline; each rule gets its own
     // evaluation commit afterward.
-    '@nkzw/no-instanceof': 'off',
+
 
 
 

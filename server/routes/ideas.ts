@@ -325,7 +325,7 @@ async function createFileArtifact(c: Context, db: Database, ideaId: number): Pro
     return err(c, 400, "bad_form")
   }
   const file = form.get("file")
-  if (!(file instanceof File)) {return err(c, 400, "bad_artifact")}
+  if (file === null || typeof file === "string" || typeof file.arrayBuffer !== "function") {return err(c, 400, "bad_artifact")}
   if (file.size > MAX_ARTIFACT_BYTES) {return err(c, 413, "artifact_too_large")}
   const title = String(form.get("title") ?? file.name)
   const source = String(form.get("source") ?? "")
