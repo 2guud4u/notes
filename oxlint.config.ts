@@ -5,7 +5,7 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   rules: {
-    'typescript/array-type': 'off',
+
   },
   ignorePatterns: cloudflare.ignorePatterns,
   overrides: [

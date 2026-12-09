@@ -118,7 +118,7 @@ export function notesRoutes(db: Database): Hono {
     if (ids.length !== n) {return err(c, 400, "bad_order")}
     const placeholders = ids.map(() => "?").join(",")
     const rows = db
-      .prepare<unknown[], { id: number }>(`SELECT id FROM notes WHERE id IN (${placeholders})`)
+      .prepare<Array<unknown>, { id: number }>(`SELECT id FROM notes WHERE id IN (${placeholders})`)
       .all(...ids)
     if (rows.length !== ids.length) {return err(c, 400, "bad_order")}
     const upd = db.prepare(`UPDATE notes SET "order" = ? WHERE id = ?`)
