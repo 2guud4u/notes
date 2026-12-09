@@ -5,7 +5,9 @@
 /* Board tuned per the mockup:
    dark board #1c1917, paper stays light in both modes. */
 :root {
-  --background: #f5f5f4;
+  color-scheme: light;
+  /* The desk sits one step under the paper, so stickies read as objects in light mode too. */
+  --background: #e9e6e1;
   --surface: #ffffff;
   --foreground: #2a2118;
   --muted: #6b5d4f;
@@ -13,6 +15,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #1c1917;
   --surface: #292524;
   --foreground: #f5f5f4;
@@ -23,6 +26,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
+  caret-color: var(--foreground);
 }
 
 /* Sticky paper: light card + dark ink in BOTH modes (user requirement). */
@@ -84,3 +88,44 @@ body {
 }
 .md a { text-decoration: underline; }
 .md input[type="checkbox"] { margin-right: 0.4em; }
+
+/* Keyboard focus belongs to the system, not the browser default. */
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+/* Paper stays light in both themes, so a card's ring is paper ink. */
+.paper:focus-visible {
+  outline-color: #292524;
+}
+
+::selection {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* The modal preview renders on the desk, not on paper: its markdown follows the theme.
+   Paper cards keep the constant light-ink values above. */
+.dark .md-preview :is(code, pre) { background: rgba(255, 255, 255, 0.09); }
+.dark .md-preview blockquote {
+  border-left-color: rgba(255, 255, 255, 0.2);
+  color: var(--muted);
+}

@@ -9,6 +9,7 @@ import type { IdeaDraft } from './components/IdeaModal.tsx';
 import { StickyCard } from "./components/StickyCard.tsx"
 import { StackChips } from "./components/StackChips.tsx"
 import { useTheme } from "./hooks/useTheme.ts"
+import { Moon, Paperclip, Plus, Sun, X } from "./components/icons.tsx"
 
 type Tab = "board" | "ideas" | "archive"
 
@@ -188,7 +189,7 @@ export function App(): ReactElement {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="text-lg font-bold tracking-tight">Notes</h1>
           <nav className="flex gap-1 text-sm">
             {(["board", "ideas", "archive"] as const).map((t) => (
@@ -205,7 +206,7 @@ export function App(): ReactElement {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search title + body…"
-            className="ml-auto min-w-0 w-40 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm outline-none focus:w-56 sm:w-56 sm:focus:w-72"
+            className="min-w-0 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm outline-none sm:ml-auto sm:w-56 sm:focus:w-72"
           />
         </div>
         {tab === "ideas" ? (
@@ -267,23 +268,33 @@ export function App(): ReactElement {
           title="Toggle theme"
           className="grid size-12 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-xl text-[var(--muted)] shadow-md"
         >
-          {dark ? "☀" : "☾"}
+          {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
         </button>
         <button type="button"
           onClick={() => (tab === "ideas" ? setEditingIdea("new") : setEditing("new"))}
           aria-label={tab === "ideas" ? "Add idea" : "Add note"}
           className="grid size-12 place-items-center rounded-full bg-[var(--foreground)] text-xl font-semibold text-[var(--background)] shadow-md"
         >
-          +
+          <Plus className="size-5" />
         </button>
       </div>
 
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
         {loadError && (
-          <p className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
-            Failed to load board ({loadError}).
-          </p>
+          <div className="mb-4 flex items-center gap-3 rounded-full border border-red-300 bg-red-50 py-1.5 pl-4 pr-1.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <p className="min-w-0 flex-1 truncate">
+              Couldn&apos;t load {tab === "ideas" ? "ideas" : "the board"} ({loadError}).
+            </p>
+            <button
+              type="button"
+              onClick={() => {void (tab === "ideas" ? reloadIdeas() : reload())}}
+              className="shrink-0 rounded-full border border-current px-3 py-0.5 text-xs font-semibold"
+            >
+              Retry
+            </button>
+          </div>
         )}
+        {!loadError && (tab === "ideas" ? !ideas : !board) && <SkeletonCards />}
         {tab === "ideas" ? (
           <>
             {ideas && visibleIdeas.length === 0 && (
@@ -311,7 +322,7 @@ export function App(): ReactElement {
                     )}
                     {idea.status === "killed" && idea.kill_reason && (
                       <p className="mt-1.5 line-clamp-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] leading-snug text-[#292524]" title={idea.kill_reason}>
-                        ✕ {idea.kill_reason}
+                        <X className="inline size-2.5 align-[-1px]" /> {idea.kill_reason}
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -321,8 +332,8 @@ export function App(): ReactElement {
                         </span>
                       ))}
                       {idea.artifact_count > 0 && (
-                        <span className="ml-auto text-[10px] text-[var(--muted)]">
-                          📎 {idea.artifact_count}
+                        <span className="ml-auto inline-flex items-center gap-0.5 text-[10px] text-[#57534e]">
+                          <Paperclip className="size-3" /> {idea.artifact_count}
                         </span>
                       )}
                     </div>
@@ -386,6 +397,22 @@ export function App(): ReactElement {
           onChanged={() => void reloadIdeas()}
         />
       )}
+    </div>
+  )
+}
+
+/** Paper objects arriving: the loading state keeps the board's masonry, shadow, and ribbon. */
+function SkeletonCards(): ReactElement {
+  return (
+    <div className="gap-[14px] columns-[190px]">
+      <span className="sr-only">Loading…</span>
+      {["h-28", "h-40", "h-32", "h-24", "h-36"].map((h) => (
+        <div
+          key={h}
+          aria-hidden="true"
+          className={`paper sticky-card mb-[14px] break-inside-avoid animate-pulse motion-reduce:animate-none ${h}`}
+        />
+      ))}
     </div>
   )
 }

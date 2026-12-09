@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Notes",
+  "extensions": {
+    "colorMeta": {
+      "board": { "role": "neutral", "displayName": "Board (Desk)", "canonical": "#1c1917", "tonalRamp": ["#0b0a09", "#141110", "#1c1917", "#292524", "#44403c", "#78716c", "#a8a29e", "#e7e5e4"] },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#292524", "tonalRamp": ["#0f0d0d", "#1a1716", "#292524", "#3a3533", "#57534e", "#78716c", "#a8a29e", "#e7e5e4"] },
+      "foreground": { "role": "neutral", "displayName": "Foreground (Ink on Desk)", "canonical": "#f5f5f4", "tonalRamp": ["#292524", "#44403c", "#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7e5e4", "#f5f5f4"] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#a8a29e", "tonalRamp": ["#292524", "#44403c", "#57534e", "#78716c", "#a8a29e", "#c4bfb9", "#d6d3d1", "#e7e5e4"] },
+      "border": { "role": "neutral", "displayName": "Border", "canonical": "#44403c", "tonalRamp": ["#1c1917", "#292524", "#44403c", "#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7e5e4"] },
+      "paper": { "role": "neutral", "displayName": "Paper (Unstacked)", "canonical": "#f5f5f4", "tonalRamp": ["#57534e", "#78716c", "#a8a29e", "#c4bfb9", "#d6d3d1", "#e7e5e4", "#f5f5f4", "#ffffff"] },
+      "paper-ink": { "role": "neutral", "displayName": "Paper Ink", "canonical": "#292524", "tonalRamp": ["#0f0d0d", "#1a1716", "#292524", "#44403c", "#57534e", "#78716c", "#a8a29e", "#e7e5e4"] },
+      "sticky-yellow": { "role": "primary", "displayName": "Sticky Yellow", "canonical": "#fdf6b2", "tonalRamp": ["#57491a", "#8a7428", "#bda036", "#d9c05e", "#e8d789", "#f2e5a4", "#fdf6b2", "#fefbe8"] },
+      "sticky-pink": { "role": "primary", "displayName": "Sticky Pink", "canonical": "#fbd5e0", "tonalRamp": ["#6b2b40", "#9a4260", "#c96383", "#dd93aa", "#eab8c7", "#f4cbd8", "#fbd5e0", "#fdeef3"] },
+      "sticky-green": { "role": "primary", "displayName": "Sticky Green", "canonical": "#d9f2c4", "tonalRamp": ["#2e4a1d", "#4d7a30", "#6fae45", "#93c76c", "#b3d994", "#c8e5ab", "#d9f2c4", "#edf9e2"] },
+      "sticky-blue": { "role": "primary", "displayName": "Sticky Blue", "canonical": "#cdeafd", "tonalRamp": ["#1b4a66", "#2c6f94", "#4196c4", "#6fb4da", "#9bcdec", "#b7ddf4", "#cdeafd", "#e9f6fe"] },
+      "sticky-orange": { "role": "primary", "displayName": "Sticky Orange", "canonical": "#ffe3c4", "tonalRamp": ["#6e3d12", "#9c581a", "#ca7524", "#dd9550", "#e9b57f", "#f4cea4", "#ffe3c4", "#fff2e3"] },
+      "sticky-purple": { "role": "primary", "displayName": "Sticky Purple", "canonical": "#e5dcff", "tonalRamp": ["#3a2b6b", "#57409c", "#7658cd", "#9a82dd", "#b8a5e8", "#cec0f0", "#e5dcff", "#f2edff"] },
+      "danger": { "role": "primary", "displayName": "Danger", "canonical": "#dc2626", "tonalRamp": ["#450a0a", "#7f1d1d", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The 'Notes' wordmark in the header. One use only." },
+      "title": { "displayName": "Card Title", "purpose": "Sticky card title; the lead line of every note and idea card." },
+      "body": { "displayName": "Card Body", "purpose": "Clamped Markdown preview inside a sticky card." },
+      "label": { "displayName": "Label", "purpose": "Chips, tags, status pills, timestamps — the smallest voice." },
+      "mono": { "displayName": "Mono", "purpose": "Markdown editor and preview bodies only." }
+    },
+    "shadows": [
+      { "name": "card-resting", "value": "0 1px 2px rgba(0,0,0,0.08)", "purpose": "Ambient lift of a sticky card resting on the desk." },
+      { "name": "fab", "value": "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)", "purpose": "The 48px floating circle buttons." },
+      { "name": "modal", "value": "0 25px 50px -12px rgba(0,0,0,0.25)", "purpose": "Editor dialogs lifted furthest above the desk." }
+    ],
+    "motion": [
+      { "name": "chip-color", "value": "transition-colors", "purpose": "Chips and tabs shift border/text color on hover; no transform." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sticky Card",
+      "kind": "card",
+      "refersTo": "card-sticky",
+      "description": "The board's atomic object: light paper tinted by its Primary Stack, 16px radius, 7px dark ribbon at left.",
+      "html": "<div class=\"ds-sticky\"><h3 class=\"ds-sticky-title\">Market research — competitors</h3><div class=\"ds-sticky-body\"><p>Who already solves this, and at what price?</p></div><div class=\"ds-sticky-chips\"><span class=\"ds-chip-tag\">competitors</span><span class=\"ds-chip-tag\">pricing</span></div></div>",
+      "css": ".ds-sticky { position: relative; border-radius: 16px; background: #fdf6b2; color: #292524; padding: 12px 13px 12px 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); overflow: hidden; max-width: 260px; } .ds-sticky::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 7px; background: rgba(0,0,0,0.16); } .ds-sticky-title { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; } .ds-sticky-body { margin-top: 5px; font-size: 12px; line-height: 1.45; color: #57534e; } .ds-sticky-body p { margin: 0; } .ds-sticky-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; } .ds-chip-tag { border-radius: 9999px; background: rgba(0,0,0,0.08); padding: 1px 7px; font-size: 10px; color: #44403c; }"
+    },
+    {
+      "name": "Unstacked Card",
+      "kind": "card",
+      "refersTo": "card-sticky",
+      "description": "A note with no Stack: neutral paper and a dashed stone border.",
+      "html": "<div class=\"ds-sticky ds-sticky-unstacked\"><h3 class=\"ds-sticky-title\">Untitled</h3><div class=\"ds-sticky-body\"><p>Nothing here yet.</p></div></div>",
+      "css": ".ds-sticky { position: relative; border-radius: 16px; background: #f5f5f4; color: #292524; padding: 12px 13px 12px 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); overflow: hidden; max-width: 260px; border: 1px dashed #d6d3d1; } .ds-sticky::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 7px; background: rgba(0,0,0,0.16); } .ds-sticky-title { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; } .ds-sticky-body { margin-top: 5px; font-size: 12px; line-height: 1.45; color: #57534e; } .ds-sticky-body p { margin: 0; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The Save action and every modal's primary action: foreground fill, board text.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { border-radius: 9999px; background: var(--foreground, #f5f5f4); color: var(--board, #1c1917); padding: 6px 16px; font-size: 0.875rem; font-weight: 600; border: none; transition: opacity 0.15s; } .ds-btn-primary:hover { opacity: 0.85; } .ds-btn-primary:focus-visible { outline: 2px solid var(--muted, #a8a29e); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Archive, Cancel, Graduate — hairline pill, muted text, hover lift to foreground.",
+      "html": "<button class=\"ds-btn-secondary\">Archive</button>",
+      "css": ".ds-btn-secondary { border-radius: 9999px; background: transparent; color: var(--muted, #a8a29e); border: 1px solid var(--border, #44403c); padding: 6px 12px; font-size: 0.875rem; transition: color 0.15s; } .ds-btn-secondary:hover { color: var(--foreground, #f5f5f4); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--muted, #a8a29e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Kill idea — the one colored button in the system.",
+      "html": "<button class=\"ds-btn-danger\">Kill idea</button>",
+      "css": ".ds-btn-danger { border-radius: 9999px; background: #dc2626; color: #ffffff; padding: 4px 12px; font-size: 0.75rem; font-weight: 600; border: none; transition: opacity 0.15s; } .ds-btn-danger:hover { opacity: 0.85; } .ds-btn-danger:focus-visible { outline: 2px solid #fca5a5; outline-offset: 2px; } .ds-btn-danger:disabled { opacity: 0.5; }"
+    },
+    {
+      "name": "Tab",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Header tabs (board / ideas / archive): pill, capitalize; active is foreground-filled.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Board</button><button class=\"ds-tab\">Ideas</button><button class=\"ds-tab\">Archive</button></nav>",
+      "css": ".ds-tabs { display: flex; gap: 4px; } .ds-tab { border-radius: 9999px; border: 1px solid var(--border, #44403c); background: transparent; color: var(--muted, #a8a29e); padding: 4px 12px; font-size: 13px; text-transform: capitalize; transition: color 0.15s, background 0.15s; } .ds-tab:hover { color: var(--foreground, #f5f5f4); } .ds-tab:focus-visible { outline: 2px solid var(--muted, #a8a29e); outline-offset: 2px; } .ds-tab-active { border-color: var(--foreground, #f5f5f4); background: var(--foreground, #f5f5f4); color: var(--board, #1c1917); font-weight: 600; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Stack filter chips: hairline pill with a 2px color dot; active gets a foreground border and semibold.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-active\"><span class=\"ds-chip-dot\"></span>Work</button><button class=\"ds-chip\"><span class=\"ds-chip-dot\"></span>Personal</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; border: 1px solid var(--border, #44403c); background: transparent; color: var(--muted, #a8a29e); padding: 2px 10px; font-size: 0.75rem; text-transform: capitalize; transition: color 0.15s, border-color 0.15s; } .ds-chip:hover { color: var(--foreground, #f5f5f4); } .ds-chip:focus-visible { outline: 2px solid var(--muted, #a8a29e); outline-offset: 2px; } .ds-chip-active { border-color: var(--foreground, #f5f5f4); font-weight: 600; } .ds-chip-dot { width: 8px; height: 8px; border-radius: 9999px; background: #bda036; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Header search: hairline pill that grows on focus.",
+      "html": "<input class=\"ds-input-search\" type=\"search\" placeholder=\"Search title + body…\" />",
+      "css": ".ds-input-search { border-radius: 9999px; border: 1px solid var(--border, #44403c); background: var(--surface, #292524); color: var(--foreground, #f5f5f4); padding: 4px 12px; font-size: 0.875rem; width: 160px; outline: none; transition: width 0.2s, border-color 0.15s; } .ds-input-search::placeholder { color: var(--muted, #a8a29e); } .ds-input-search:focus { width: 224px; border-color: var(--muted, #a8a29e); }"
+    },
+    {
+      "name": "FAB",
+      "kind": "button",
+      "refersTo": "fab",
+      "description": "The 48px floating circle buttons: theme toggle (surface) and create (foreground).",
+      "html": "<div class=\"ds-fabs\"><button class=\"ds-fab ds-fab-secondary\" aria-label=\"Dark mode\">☾</button><button class=\"ds-fab ds-fab-primary\" aria-label=\"Add note\">+</button></div>",
+      "css": ".ds-fabs { display: flex; flex-direction: column; gap: 12px; } .ds-fab { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 9999px; font-size: 1.25rem; border: 1px solid var(--border, #44403c); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); transition: transform 0.15s; } .ds-fab:hover { transform: translateY(-1px); } .ds-fab:focus-visible { outline: 2px solid var(--muted, #a8a29e); outline-offset: 2px; } .ds-fab-secondary { background: var(--surface, #292524); color: var(--muted, #a8a29e); } .ds-fab-primary { background: var(--foreground, #f5f5f4); color: var(--board, #1c1917); border-color: transparent; font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Desk at Night",
+    "overview": "Real paper stickies on a dark walnut desk, lit by a lamp. The board is a workspace, not a website: the surface recedes into a near-black stone ground so the notes themselves — light paper in six pastel tints — carry every bit of color on screen. The paper never darkens, even when the desk does; that is the system's one invariant.\n\nDensity is generous but not sparse: cards pack into a masonry column flow at a 190px column width with a 14px rhythm, and every control is a soft pill. The feel is tactile and physical — you grab a sticky, you click a chip — with ambient shadow everywhere, so the whole board reads as objects resting on a surface rather than pixels on a screen.",
+    "keyCharacteristics": [
+      "Dark board, light paper: sticky cards stay light in both themes.",
+      "One global order: the board is one manual drag order; nothing reorganizes it.",
+      "Color comes from paper only: the six-pastel sticky palette is the sole source of hue.",
+      "Pill grammar: every chip, tab, button, input, and FAB is a pill.",
+      "Quiet chrome: the header, search, and tabs never compete with the notes."
+    ],
+    "rules": [
+      { "name": "The Paper Stays Light Rule", "body": "A sticky's paper is light in both themes; the desk darkens, the paper never does. Never tint a card's paper by theme.", "section": "colors" },
+      { "name": "The Color Lives in Paper Rule", "body": "Hue belongs to the sticky palette only. UI chrome — chips, tabs, modals, the FAB — stays neutral; a colored control outside the sticky palette is a lapse.", "section": "colors" },
+      { "name": "The Small Voice Rule", "body": "Card text is 12–13.5px and never grows past the title; hierarchy comes from weight and color, not from size inflation.", "section": "typography" },
+      { "name": "The Shadow Stays Low Rule", "body": "No shadow exceeds shadow-2xl and none is directional or hard-edged; elevation is ambient light on a desk, never a spotlight.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep sticky paper light in both themes — the desk darkens, the paper never does.",
+      "Do use the six-pastel palette for stickies and the darken(color, 0.25) tone for color dots; nothing else carries hue.",
+      "Do build every control as a pill, and keep the sticky card's 16px radius with its 7px ribbon.",
+      "Do give every card, modal, and FAB an ambient shadow — the board is objects on a desk.",
+      "Do keep the board's single global drag order intact; filters preserve relative order and never reorganize."
+    ],
+    "donts": [
+      "Don't color UI chrome — chips, tabs, modals, the FAB — outside the sticky palette; the one exception is the red destructive button.",
+      "Don't hard-delete: Archive and Killed are the only removals, and both are restorable.",
+      "Don't add shadows stronger than shadow-2xl, or directional/hard-edged shadows.",
+      "Don't let card type exceed 13.5px; hierarchy is weight and color, not size.",
+      "Don't introduce a display font or a second sans — the system stack is the voice."
+    ]
+  }
+}

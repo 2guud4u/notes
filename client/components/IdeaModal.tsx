@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import type { Artifact, Idea, IdeaStatus } from "../../shared/wire.ts"
 import { IDEA_STATUSES } from "../../shared/wire.ts"
 import { api } from "../services/api.ts"
+import { FileText, Paperclip, X } from "./icons.tsx"
+import { useFocusTrap } from "../hooks/useFocusTrap.ts"
 
 export type IdeaDraft = {
   title: string
@@ -60,6 +62,9 @@ export function IdeaModal({
   const [artifactBody, setArtifactBody] = useState("")
   const [busy, setBusy] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(panelRef)
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -103,7 +108,7 @@ export function IdeaModal({
     setBusy(true)
     const ok = await onSave({ title, body, problem, audience, solution, tags })
     setBusy(false)
-    if (ok) {onClose()}
+    if (ok) {onClose()} else {setSaveError(true)}
   }
 
   async function changeStatus(next: IdeaStatus) {
@@ -164,14 +169,14 @@ export function IdeaModal({
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[8vh] backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && !editingArtifact && onClose()}
     >
-      <div className="flex max-h-[84vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl bg-[var(--surface)] p-5 shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Idea" className="flex max-h-[84vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl bg-[var(--surface)] p-5 shadow-2xl">
         <div className="flex items-center gap-2">
           <input
             ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Idea title"
-            className="flex-1 bg-transparent text-lg font-bold outline-none placeholder:text-[var(--muted)]"
+            className="flex-1 rounded-lg bg-transparent px-1 text-lg font-bold outline-none placeholder:text-[var(--muted)]"
           />
           <select
             value={status}
@@ -189,13 +194,13 @@ export function IdeaModal({
             ))}
           </select>
           <button type="button" onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
-            ✕
+            <X className="size-4" />
           </button>
         </div>
 
         {killPrompt !== null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-red-900/50 bg-red-950/40 p-3">
-            <label className="text-xs font-semibold text-red-400" htmlFor="kill-reason">
+          <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/40">
+            <label className="text-xs font-semibold text-red-700 dark:text-red-400" htmlFor="kill-reason">
               Why are you killing this idea?
             </label>
             <textarea
@@ -250,7 +255,7 @@ export function IdeaModal({
             <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs">
               {t}
               <button type="button" onClick={() => setTags((cur) => cur.filter((x) => x !== t))} title="Remove tag">
-                ×
+              <X className="size-3" />
               </button>
             </span>
           ))}
@@ -358,7 +363,7 @@ export function IdeaModal({
 
             {artifacts?.map((a) => (
               <div key={a.id} className="flex items-center gap-2 text-sm">
-                <span className="text-[var(--muted)]">{a.kind === "file" ? "📎" : "📄"}</span>
+                <span className="inline-flex text-[var(--muted)]">{a.kind === "file" ? <Paperclip className="size-3.5" /> : <FileText className="size-3.5" />}</span>
                 <a
                   href={api.artifactUrl(idea.id, a.id)}
                   target="_blank"
@@ -384,7 +389,7 @@ export function IdeaModal({
                   className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
                   title="Delete artifact"
                 >
-                  ×
+                  <X className="size-3" />
                 </button>
               </div>
             ))}
@@ -437,6 +442,9 @@ export function IdeaModal({
             Save
           </button>
         </div>
+        {saveError && (
+          <p className="text-xs text-red-600 dark:text-red-400">Save failed — check the connection and try again.</p>
+        )}
       </div>
     </div>
   )

@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import type { Note, Stack } from "../../shared/wire.ts"
 import { darken } from "../../shared/wire.ts"
 import { renderMarkdown } from "../utils/markdown.ts"
+import { X } from "./icons.tsx"
+import { useFocusTrap } from "../hooks/useFocusTrap.ts"
 
 export type NoteDraft = { title: string; body: string; stack_ids: Array<number> }
 
@@ -32,6 +34,9 @@ export function NoteModal({
   const [busy, setBusy] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(panelRef)
+  const [saveError, setSaveError] = useState(false)
 
   // Cmd/Ctrl+Shift+X toggles ~~strikethrough~~ on the selection, or the caret's line if nothing is selected.
   function toggleStrikethrough() {
@@ -105,7 +110,7 @@ export function NoteModal({
     if (pendingId !== null && !ids.includes(pendingId)) {ids = [...ids, pendingId]}
     const ok = await onSave({ title, body, stack_ids: ids })
     setBusy(false)
-    if (ok) {onClose()}
+    if (ok) {onClose()} else {setSaveError(true)}
   }
 
   // Reorder = move clicked chip to front = it becomes the Primary Stack (color follows).
@@ -118,17 +123,17 @@ export function NoteModal({
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[8vh] backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="flex max-h-[84vh] w-full max-w-2xl flex-col gap-3 rounded-2xl bg-[var(--surface)] p-5 shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Note" className="flex max-h-[84vh] w-full max-w-2xl flex-col gap-3 rounded-2xl bg-[var(--surface)] p-5 shadow-2xl">
         <div className="flex items-center gap-2">
           <input
             ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Untitled"
-            className="flex-1 bg-transparent text-lg font-bold outline-none placeholder:text-[var(--muted)]"
+            className="flex-1 rounded-lg bg-transparent px-1 text-lg font-bold outline-none placeholder:text-[var(--muted)]"
           />
           <button type="button" onClick={onClose} className="text-[var(--muted)] hover:text-[var(--foreground)]" title="Close (Esc)">
-            ✕
+            <X className="size-4" />
           </button>
         </div>
 
@@ -144,7 +149,7 @@ export function NoteModal({
                   {i === 0 && <span className="ml-1 opacity-60">•primary</span>}
                 </button>
                 <button type="button" onClick={() => setStackIds((cur) => cur.filter((x) => x !== sid))} title="Remove">
-                  ×
+                <X className="size-3" />
                 </button>
               </span>
             )
@@ -181,20 +186,20 @@ export function NoteModal({
           <div className="mb-1 flex gap-1 text-xs text-[var(--muted)]">
             <button type="button"
               onClick={() => setPreview(false)}
-              className={`rounded px-2 py-0.5 ${!preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
+              className={`rounded-full px-2 py-0.5 ${!preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
             >
               Write
             </button>
             <button type="button"
               onClick={() => setPreview(true)}
-              className={`rounded px-2 py-0.5 ${preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
+              className={`rounded-full px-2 py-0.5 ${preview ? "bg-[var(--background)] font-semibold text-[var(--foreground)]" : ""}`}
             >
               Preview
             </button>
           </div>
           {preview ? (
             <div
-              className="md min-h-52 flex-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-sm"
+              className="md md-preview min-h-52 flex-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-sm"
               dangerouslySetInnerHTML={{ __html: renderMarkdown(body) || "<p class='opacity-50'>Nothing to preview.</p>" }}
             />
           ) : (
@@ -248,6 +253,9 @@ export function NoteModal({
             Save
           </button>
         </div>
+        {saveError && (
+          <p className="text-xs text-red-600 dark:text-red-400">Save failed — check the connection and try again.</p>
+        )}
       </div>
     </div>
   )
