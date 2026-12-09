@@ -12,6 +12,7 @@
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint .",
     "smoke": "node test/smoke.mjs"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^24.0.0",
@@ -31,7 +33,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4.1.0",
+    "tsrs": "^7.1.0-rc.2",
     "tsx": "^4.19.2",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
