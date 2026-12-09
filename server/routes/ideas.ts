@@ -63,6 +63,19 @@ function isIdea(db: Database, id: number): boolean {
   return !!db.prepare(`SELECT 1 FROM notes WHERE id = ? AND kind = 'idea'`).get(id)
 }
 
+/** Parsed idea request body; every field is validated before use. */
+type IdeaPayload = {
+  title?: unknown
+  body?: unknown
+  problem?: unknown
+  audience?: unknown
+  solution?: unknown
+  kill_reason?: unknown
+  tags?: unknown
+  status?: unknown
+}
+type ArtifactPayload = { body?: unknown; title?: unknown; source?: unknown; kind?: unknown }
+
 function parseTags(raw: unknown): Array<string> | undefined {
   if (!Array.isArray(raw)) {return undefined}
   const tags: Array<string> = []
@@ -94,9 +107,9 @@ export function ideasRoutes(db: Database): Hono {
 
   /** Body: { title, body?, problem?, audience?, solution?, tags?, status?, kill_reason? } — new ideas join the bottom. */
   app.post("/", async (c) => {
-    let payload: Record<string, unknown>
+    let payload: IdeaPayload
     try {
-      payload = await c.req.json<Record<string, unknown>>()
+      payload = await c.req.json<IdeaPayload>()
     } catch {
       return err(c, 400, "bad_json")
     }
@@ -139,9 +152,9 @@ export function ideasRoutes(db: Database): Hono {
   app.put("/:id", async (c) => {
     const ideaId = Number(c.req.param("id"))
     if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
-    let payload: Record<string, unknown>
+    let payload: IdeaPayload
     try {
-      payload = await c.req.json<Record<string, unknown>>()
+      payload = await c.req.json<IdeaPayload>()
     } catch {
       return err(c, 400, "bad_json")
     }
@@ -231,9 +244,9 @@ export function ideasRoutes(db: Database): Hono {
     if (contentType.includes("multipart/form-data")) {
       return createFileArtifact(c, db, ideaId)
     }
-    let payload: Record<string, unknown>
+    let payload: ArtifactPayload
     try {
-      payload = await c.req.json<Record<string, unknown>>()
+      payload = await c.req.json<ArtifactPayload>()
     } catch {
       return err(c, 400, "bad_json")
     }
