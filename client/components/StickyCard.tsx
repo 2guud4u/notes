@@ -32,6 +32,14 @@ export function StickyCard({
         if (Number.isInteger(dragId)) {onDropOn(dragId)}
       }}
       onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
+      role="button"
+      tabIndex={0}
       style={{ "--paper": primary?.color ?? UNSTACKED_HEX, opacity: faded ? 0.55 : 1 } as CSSProperties}
       className={`paper sticky-card py-3 pl-[18px] pr-[13px] ${
         primary ? "" : "sticky-unstacked"
