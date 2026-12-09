@@ -1,7 +1,6 @@
 import { Hono } from "hono"
 import type { Context } from "hono"
 import type { Database } from "better-sqlite3"
-import type { Note } from "../../shared/wire.ts"
 import { err, noteWithStacks } from "../app.ts"
 
 type Body = { title?: unknown; body?: unknown; stack_ids?: unknown; ordered_ids?: unknown }
@@ -46,9 +45,9 @@ export function notesRoutes(db: Database): Hono {
 
     const now = new Date().toISOString()
     // New notes join the bottom of the global order.
-    const { m } = db.prepare(`SELECT COALESCE(MAX("order"), -1) AS m FROM notes`).get() as {
-      m: number
-    }
+    const { m } = db
+      .prepare<[], { m: number }>(`SELECT COALESCE(MAX("order"), -1) AS m FROM notes`)
+      .get() ?? { m: -1 }
     const create = db.transaction(() => {
       const info = db
         .prepare(
@@ -61,7 +60,7 @@ export function notesRoutes(db: Database): Hono {
       stackIds.forEach((sid, pos) => link.run(noteId, sid, pos))
       return noteId
     })
-    const note = noteWithStacks(db, create()) as Note
+    const note = noteWithStacks(db, create())
     return c.json(note, 201)
   })
 
@@ -112,15 +111,15 @@ export function notesRoutes(db: Database): Hono {
     if (!Array.isArray(list) || !list.every((v) => Number.isInteger(v))) {
       return err(c, 400, "bad_order")
     }
-    const ids = list as Array<number>
+    const ids = list.filter((v): v is number => Number.isInteger(v))
     if (new Set(ids).size !== ids.length) {return err(c, 400, "bad_order")}
     // Contract: the full global order (every note exactly once) — the client sends board-wide ids.
-    const { n } = db.prepare(`SELECT COUNT(*) AS n FROM notes`).get() as { n: number }
+    const { n } = db.prepare<[], { n: number }>(`SELECT COUNT(*) AS n FROM notes`).get() ?? { n: 0 }
     if (ids.length !== n) {return err(c, 400, "bad_order")}
     const placeholders = ids.map(() => "?").join(",")
-    const rows = db.prepare(`SELECT id FROM notes WHERE id IN (${placeholders})`).all(...ids) as Array<{
-      id: number
-    }>
+    const rows = db
+      .prepare<unknown[], { id: number }>(`SELECT id FROM notes WHERE id IN (${placeholders})`)
+      .all(...ids)
     if (rows.length !== ids.length) {return err(c, 400, "bad_order")}
     const upd = db.prepare(`UPDATE notes SET "order" = ? WHERE id = ?`)
     db.transaction(() => ids.forEach((nid, i) => upd.run(i, nid)))()

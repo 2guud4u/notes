@@ -82,7 +82,7 @@ function migrate(db: Database.Database) {
 
 /** Idempotent ADD COLUMN: fresh DBs get the columns in CREATE TABLE, so check real presence, not just the log. */
 function addColumnIfMissing(db: Database.Database, table: string, column: string, ddl: string): void {
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+  const cols = db.prepare<[], { name: string }>(`PRAGMA table_info(${table})`).all()
   if (cols.some((c) => c.name === column)) {return}
   db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`)
   db.prepare(`INSERT OR IGNORE INTO _schema_migrations (name) VALUES (?)`).run(`${table}.${column}`)
@@ -90,6 +90,6 @@ function addColumnIfMissing(db: Database.Database, table: string, column: string
 
 /** Next sticky color, round-robin over the palette by stack count. */
 export function nextColor(db: Database.Database): string {
-  const { n } = db.prepare(`SELECT COUNT(*) AS n FROM stacks`).get() as { n: number }
+  const { n } = db.prepare<[], { n: number }>(`SELECT COUNT(*) AS n FROM stacks`).get() ?? { n: 0 }
   return hexAt(n)
 }

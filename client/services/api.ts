@@ -2,6 +2,12 @@ import type { Artifact, BoardState, Idea, IdeasState, Note, Stack } from "../../
 
 /** The whole API surface; every response carries snake_case wire types. */
 
+/**
+ * Wire-trust boundary. Every route serializes the shared/wire.ts types and
+ * each caller names its response type, so the parsed body is trusted to match
+ * T. The casts below are the boundary contract, not runtime guarantees;
+ * typescript/no-unsafe-type-assertion stays off for this file only.
+ */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -85,10 +91,12 @@ export const api = {
     form.set("file", file)
     if (title) {form.set("title", title)}
     return fetch(`/api/ideas/${id}/artifacts`, { method: "POST", body: form }).then(async (res) => {
-      const data: unknown = await res.json().catch(() => null)
       if (!res.ok) {
+        const data: unknown = await res.json().catch(() => null)
         throw new ApiError(errorFrom(data) ?? `http_${res.status}`, res.status)
       }
+      // Wire-trust boundary, same contract as request<T>: the route serializes an Artifact.
+      const data: unknown = await res.json()
       return data as Artifact
     })
   },

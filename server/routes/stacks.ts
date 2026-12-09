@@ -21,8 +21,8 @@ export function stacksRoutes(db: Database): Hono {
     if (clash) {return err(c, 409, "stack_exists")}
     const info = db.prepare(`INSERT INTO stacks (name, color) VALUES (?, ?)`).run(name, nextColor(db))
     const stack = db
-      .prepare(`SELECT id, name, color FROM stacks WHERE id = ?`)
-      .get(Number(info.lastInsertRowid)) as Stack
+      .prepare<[number], Stack>(`SELECT id, name, color FROM stacks WHERE id = ?`)
+      .get(Number(info.lastInsertRowid))
     return c.json(stack, 201)
   })
 
@@ -44,7 +44,7 @@ export function stacksRoutes(db: Database): Hono {
     if (info.changes === 0 && !db.prepare(`SELECT 1 FROM stacks WHERE id = ?`).get(stackId)) {
       return err(c, 404, "stack_not_found")
     }
-    const stack = db.prepare(`SELECT id, name, color FROM stacks WHERE id = ?`).get(stackId) as Stack
+    const stack = db.prepare<[number], Stack>(`SELECT id, name, color FROM stacks WHERE id = ?`).get(stackId)
     return c.json(stack)
   })
 

@@ -5,21 +5,7 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   rules: {
-    // Temporarily disabled for the migration baseline; each rule gets its own
-    // evaluation commit afterward.
-
-
-
-
-
     'typescript/array-type': 'off',
-
-
-
-
-
-    'typescript/no-unsafe-type-assertion': 'off',
-
   },
   ignorePatterns: cloudflare.ignorePatterns,
   overrides: [
@@ -27,6 +13,13 @@ export default defineConfig({
       // The server entry logs its bind address; the smoke test reports results.
       files: ['server/index.ts', 'test/smoke.mjs'],
       rules: { 'no-console': 'off' },
+    },
+    {
+      // Wire-trust boundary: request<T>/uploadArtifact cast the parsed JSON body
+      // to the caller-named wire type. Runtime validation would mean a schema
+      // dependency for shapes the server already guarantees (shared/wire.ts).
+      files: ['client/services/api.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],
 });

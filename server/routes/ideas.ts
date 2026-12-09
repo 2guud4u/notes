@@ -29,27 +29,26 @@ type ArtifactRow = Omit<Artifact, "body"> & { body: string | null }
 /** Wire shape for one idea: note row + tags + artifact count. */
 export function ideaWithMeta(db: Database, id: number): Idea | undefined {
   const row = db
-    .prepare(
+    .prepare<[number], NoteRow>(
       `SELECT id, title, body, archived, "order", created_at, updated_at,
               kind, status, problem, audience, solution, kill_reason
        FROM notes WHERE id = ?`,
     )
-    .get(id) as NoteRow | undefined
+    .get(id)
   if (!row || row.kind !== "idea") {return undefined}
-  const tags = (
-    db.prepare(`SELECT tag FROM idea_tags WHERE note_id = ? ORDER BY tag COLLATE NOCASE`).all(id) as Array<{
-      tag: string
-    }>
-  ).map((r) => r.tag)
+  const tags = db
+    .prepare<[number], { tag: string }>(`SELECT tag FROM idea_tags WHERE note_id = ? ORDER BY tag COLLATE NOCASE`)
+    .all(id)
+    .map((r) => r.tag)
   const { n } = db
-    .prepare(`SELECT COUNT(*) AS n FROM artifacts WHERE note_id = ?`)
-    .get(id) as { n: number }
+    .prepare<[number], { n: number }>(`SELECT COUNT(*) AS n FROM artifacts WHERE note_id = ?`)
+    .get(id) ?? { n: 0 }
   return {
     ...row,
     archived: row.archived === 1,
     stack_ids: [],
     kind: "idea",
-    status: (row.status ?? "captured") as IdeaStatus,
+    status: isIdeaStatus(row.status) ? row.status : "captured",
     problem: row.problem,
     audience: row.audience,
     solution: row.solution,
@@ -61,6 +60,10 @@ export function ideaWithMeta(db: Database, id: number): Idea | undefined {
 
 function isIdea(db: Database, id: number): boolean {
   return !!db.prepare(`SELECT 1 FROM notes WHERE id = ? AND kind = 'idea'`).get(id)
+}
+
+function isIdeaStatus(v: unknown): v is IdeaStatus {
+  return typeof v === "string" && IDEA_STATUSES.some((s) => s === v)
 }
 
 /** Parsed idea request body; every field is validated before use. */
@@ -96,12 +99,13 @@ export function ideasRoutes(db: Database): Hono {
   /** All ideas + the tag vocabulary; the client filters by status/tag. Killed ideas included. */
   app.get("/", (c) => {
     const rows = db
-      .prepare(`SELECT id FROM notes WHERE kind = 'idea' ORDER BY "order" ASC, id ASC`)
-      .all() as Array<{ id: number }>
+      .prepare<[], { id: number }>(`SELECT id FROM notes WHERE kind = 'idea' ORDER BY "order" ASC, id ASC`)
+      .all()
     const ideas = rows.map((r) => ideaWithMeta(db, r.id)).filter((i): i is Idea => !!i)
-    const tags = (db.prepare(`SELECT DISTINCT tag FROM idea_tags ORDER BY tag COLLATE NOCASE`).all() as Array<{
-      tag: string
-    }>).map((r) => r.tag)
+    const tags = db
+      .prepare<[], { tag: string }>(`SELECT DISTINCT tag FROM idea_tags ORDER BY tag COLLATE NOCASE`)
+      .all()
+      .map((r) => r.tag)
     return c.json({ ideas, tags })
   })
 
@@ -121,12 +125,13 @@ export function ideasRoutes(db: Database): Hono {
     const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason : ""
     const tags = payload.tags === undefined ? [] : parseTags(payload.tags)
     if (!tags) {return err(c, 400, "bad_tags")}
-    const status =
-      payload.status === undefined ? "captured" : payload.status
-    if (!IDEA_STATUSES.includes(status as IdeaStatus)) {return err(c, 400, "bad_status")}
+    const status = payload.status === undefined ? "captured" : payload.status
+    if (!isIdeaStatus(status)) {return err(c, 400, "bad_status")}
 
     const now = new Date().toISOString()
-    const { m } = db.prepare(`SELECT COALESCE(MAX("order"), -1) AS m FROM notes`).get() as { m: number }
+    const { m } = db
+      .prepare<[], { m: number }>(`SELECT COALESCE(MAX("order"), -1) AS m FROM notes`)
+      .get() ?? { m: -1 }
     const ideaId = db.transaction(() => {
       const info = db
         .prepare(
@@ -167,7 +172,7 @@ export function ideasRoutes(db: Database): Hono {
     const tags = payload.tags === undefined ? undefined : parseTags(payload.tags)
     if (payload.tags !== undefined && !tags) {return err(c, 400, "bad_tags")}
     const status = payload.status
-    if (status !== undefined && !IDEA_STATUSES.includes(status as IdeaStatus)) {
+    if (status !== undefined && !isIdeaStatus(status)) {
       return err(c, 400, "bad_status")
     }
 
@@ -205,7 +210,7 @@ export function ideasRoutes(db: Database): Hono {
       return err(c, 400, "bad_json")
     }
     const status = payload?.status
-    if (typeof status !== "string" || !IDEA_STATUSES.includes(status as IdeaStatus)) {
+    if (!isIdeaStatus(status)) {
       return err(c, 400, "bad_status")
     }
     const killReason = typeof payload.kill_reason === "string" ? payload.kill_reason.trim() : ""
@@ -266,9 +271,9 @@ export function ideasRoutes(db: Database): Hono {
       )
       .run(ideaId, title, source, bytes, body, now)
     return c.json(
-      db.prepare(`SELECT id, note_id, kind, title, source, mime, filename, size, body, created_at FROM artifacts WHERE id = ?`).get(
-        Number(info.lastInsertRowid),
-      ) as ArtifactRow,
+      db
+        .prepare<[number], ArtifactRow>(`SELECT id, note_id, kind, title, source, mime, filename, size, body, created_at FROM artifacts WHERE id = ?`)
+        .get(Number(info.lastInsertRowid)),
       201,
     )
   })
@@ -278,11 +283,11 @@ export function ideasRoutes(db: Database): Hono {
     const ideaId = Number(c.req.param("id"))
     if (!isIdea(db, ideaId)) {return err(c, 404, "idea_not_found")}
     const rows = db
-      .prepare(
+      .prepare<[number], ArtifactRow>(
         `SELECT id, note_id, kind, title, source, mime, filename, size, body, created_at
          FROM artifacts WHERE note_id = ? ORDER BY created_at ASC, id ASC`,
       )
-      .all(ideaId) as Array<ArtifactRow>
+      .all(ideaId)
     return c.json({ artifacts: rows })
   })
 
@@ -291,10 +296,8 @@ export function ideasRoutes(db: Database): Hono {
     const ideaId = Number(c.req.param("id"))
     const artifactId = Number(c.req.param("artifactId"))
     const row = db
-      .prepare(`SELECT * FROM artifacts WHERE id = ? AND note_id = ?`)
-      .get(artifactId, ideaId) as
-      | (ArtifactRow & { data: Buffer | null })
-      | undefined
+      .prepare<[number, number], ArtifactRow & { data: Buffer | null }>(`SELECT * FROM artifacts WHERE id = ? AND note_id = ?`)
+      .get(artifactId, ideaId)
     if (!row) {return err(c, 404, "artifact_not_found")}
     if (row.kind === "text") {
       return c.body(row.body ?? "", 200, { "Content-Type": row.mime || "text/markdown; charset=utf-8" })

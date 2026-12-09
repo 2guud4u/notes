@@ -20,9 +20,13 @@ const MIME = {
   ".woff2": "font/woff2",
 } as const
 
+function isMimeKey(ext: string): ext is keyof typeof MIME {
+  return Object.hasOwn(MIME, ext)
+}
+
 function contentType(file: string): string {
   const ext = path.extname(file)
-  return Object.hasOwn(MIME, ext) ? MIME[ext as keyof typeof MIME] : "application/octet-stream"
+  return isMimeKey(ext) ? MIME[ext] : "application/octet-stream"
 }
 
 /** Single error source: { error: snake_case_code } on the wire, like wts. */
@@ -37,16 +41,16 @@ type StackIdRow = { stack_id: number }
 
 /** Wire shape for one note: row + stack_ids in join order. */
 export function noteWithStacks(db: Database, id: number): Note | undefined {
-  const getNote = db.prepare(
+  const getNote = db.prepare<[number], NoteRow>(
     `SELECT id, title, body, archived, "order", created_at, updated_at
      FROM notes WHERE id = ?`,
   )
-  const row = getNote.get(id) as NoteRow | undefined
+  const row = getNote.get(id)
   if (!row) {return undefined}
-  const getStacks = db.prepare(
+  const getStacks = db.prepare<[number], StackIdRow>(
     `SELECT stack_id FROM note_stacks WHERE note_id = ? ORDER BY position`,
   )
-  const rows = getStacks.all(id) as Array<StackIdRow>
+  const rows = getStacks.all(id)
   const stack_ids = rows.map((r) => r.stack_id)
   return { ...row, archived: row.archived === 1, stack_ids }
 }
@@ -58,14 +62,14 @@ export function createApp(db: Database): Hono {
     // One global manual order; archived notes come back too, client splits the tabs.
     // Ideas (kind='idea') live in their own tab and never appear on the Board (ADR-0003).
     const rows = db
-      .prepare(
+      .prepare<[], IdRow>(
         `SELECT id FROM notes WHERE kind IS NULL ORDER BY "order" ASC, id ASC`,
       )
-      .all() as Array<IdRow>
+      .all()
     const notes = rows.map((r) => noteWithStacks(db, r.id)).filter((n): n is Note => !!n)
     const stacks = db
-      .prepare(`SELECT id, name, color FROM stacks ORDER BY name COLLATE NOCASE`)
-      .all() as Array<Stack>
+      .prepare<[], Stack>(`SELECT id, name, color FROM stacks ORDER BY name COLLATE NOCASE`)
+      .all()
     const body: BoardState = { notes, stacks }
     return c.json(body)
   })

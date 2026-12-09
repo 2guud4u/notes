@@ -21,6 +21,10 @@ const STATUS_LABEL: Record<IdeaStatus, string> = {
   graduated: "Graduated",
 }
 
+function isIdeaStatus(v: unknown): v is IdeaStatus {
+  return typeof v === "string" && IDEA_STATUSES.some((s) => s === v)
+}
+
 /** Ideas tab modal: structured capture, Markdown body, tags, status, artifacts (text editor + text-file upload), graduate/archive. */
 export function IdeaModal({
   idea,
@@ -171,7 +175,10 @@ export function IdeaModal({
           />
           <select
             value={status}
-            onChange={(e) => void changeStatus(e.target.value as IdeaStatus)}
+            onChange={(e) => {
+              const next = e.target.value
+              if (isIdeaStatus(next)) {void changeStatus(next)}
+            }}
             className="rounded-full border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
             title="Pipeline status"
           >
